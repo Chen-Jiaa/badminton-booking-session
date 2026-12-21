@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ConsoleRouteImport } from './routes/_console'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AppFaqRouteImport } from './routes/_app/faq'
 import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
@@ -25,9 +26,13 @@ import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AppSessionsIdRouteImport } from './routes/_app/sessions_.$id'
 import { Route as AppSessionsNewRouteImport } from './routes/_app/sessions_.new'
+import { Route as ConsoleAdminIndexRouteImport } from './routes/_console/admin/index'
+import { Route as ConsoleAdminCourtsRouteImport } from './routes/_console/admin/courts'
 import { Route as ConsoleAdminFinanceRouteImport } from './routes/_console/admin/finance'
 import { Route as ConsoleAdminMembersRouteImport } from './routes/_console/admin/members'
+import { Route as ConsoleAdminMoneyRouteImport } from './routes/_console/admin/money'
 import { Route as ConsoleAdminSessionsRouteImport } from './routes/_console/admin/sessions'
+import { Route as ConsoleAdminTodayRouteImport } from './routes/_console/admin/today'
 import { Route as ConsoleAdminTopupsRouteImport } from './routes/_console/admin/topups'
 import { Route as ApiAdminExportRouteImport } from './routes/api/admin/export'
 import { Route as ApiCronCleanupReceiptsRouteImport } from './routes/api/cron/cleanup-receipts'
@@ -53,6 +58,11 @@ const ConsoleRoute = ConsoleRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppFaqRoute = AppFaqRouteImport.update({
@@ -115,6 +125,16 @@ const AppSessionsNewRoute = AppSessionsNewRouteImport.update({
   path: '/sessions/new',
   getParentRoute: () => AppRoute,
 } as any)
+const ConsoleAdminIndexRoute = ConsoleAdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => ConsoleRoute,
+} as any)
+const ConsoleAdminCourtsRoute = ConsoleAdminCourtsRouteImport.update({
+  id: '/admin/courts',
+  path: '/admin/courts',
+  getParentRoute: () => ConsoleRoute,
+} as any)
 const ConsoleAdminFinanceRoute = ConsoleAdminFinanceRouteImport.update({
   id: '/admin/finance',
   path: '/admin/finance',
@@ -125,9 +145,19 @@ const ConsoleAdminMembersRoute = ConsoleAdminMembersRouteImport.update({
   path: '/admin/members',
   getParentRoute: () => ConsoleRoute,
 } as any)
+const ConsoleAdminMoneyRoute = ConsoleAdminMoneyRouteImport.update({
+  id: '/admin/money',
+  path: '/admin/money',
+  getParentRoute: () => ConsoleRoute,
+} as any)
 const ConsoleAdminSessionsRoute = ConsoleAdminSessionsRouteImport.update({
   id: '/admin/sessions',
   path: '/admin/sessions',
+  getParentRoute: () => ConsoleRoute,
+} as any)
+const ConsoleAdminTodayRoute = ConsoleAdminTodayRouteImport.update({
+  id: '/admin/today',
+  path: '/admin/today',
   getParentRoute: () => ConsoleRoute,
 } as any)
 const ConsoleAdminTopupsRoute = ConsoleAdminTopupsRouteImport.update({
@@ -174,6 +204,7 @@ const ConsoleAdminSessionsNewRoute = ConsoleAdminSessionsNewRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/welcome': typeof WelcomeRoute
   '/faq': typeof AppFaqRoute
   '/leaderboard': typeof AppLeaderboardRoute
   '/profile': typeof AppProfileRoute
@@ -186,13 +217,17 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/sessions/$id': typeof AppSessionsIdRouteWithChildren
   '/sessions/new': typeof AppSessionsNewRoute
+  '/admin/courts': typeof ConsoleAdminCourtsRoute
   '/admin/finance': typeof ConsoleAdminFinanceRoute
   '/admin/members': typeof ConsoleAdminMembersRoute
+  '/admin/money': typeof ConsoleAdminMoneyRoute
   '/admin/sessions': typeof ConsoleAdminSessionsRoute
+  '/admin/today': typeof ConsoleAdminTodayRoute
   '/admin/topups': typeof ConsoleAdminTopupsRoute
   '/api/admin/export': typeof ApiAdminExportRoute
   '/api/cron/cleanup-receipts': typeof ApiCronCleanupReceiptsRoute
   '/api/receipts/$id': typeof ApiReceiptsIdRoute
+  '/admin/': typeof ConsoleAdminIndexRoute
   '/sessions/$id/$': typeof AppSessionsIdSplatRoute
   '/admin/members/$id': typeof ConsoleAdminMembersIdRoute
   '/admin/sessions/$id': typeof ConsoleAdminSessionsIdRoute
@@ -201,6 +236,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/welcome': typeof WelcomeRoute
   '/faq': typeof AppFaqRoute
   '/leaderboard': typeof AppLeaderboardRoute
   '/profile': typeof AppProfileRoute
@@ -213,13 +249,17 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/sessions/$id': typeof AppSessionsIdRouteWithChildren
   '/sessions/new': typeof AppSessionsNewRoute
+  '/admin/courts': typeof ConsoleAdminCourtsRoute
   '/admin/finance': typeof ConsoleAdminFinanceRoute
   '/admin/members': typeof ConsoleAdminMembersRoute
+  '/admin/money': typeof ConsoleAdminMoneyRoute
   '/admin/sessions': typeof ConsoleAdminSessionsRoute
+  '/admin/today': typeof ConsoleAdminTodayRoute
   '/admin/topups': typeof ConsoleAdminTopupsRoute
   '/api/admin/export': typeof ApiAdminExportRoute
   '/api/cron/cleanup-receipts': typeof ApiCronCleanupReceiptsRoute
   '/api/receipts/$id': typeof ApiReceiptsIdRoute
+  '/admin': typeof ConsoleAdminIndexRoute
   '/sessions/$id/$': typeof AppSessionsIdSplatRoute
   '/admin/members/$id': typeof ConsoleAdminMembersIdRoute
   '/admin/sessions/$id': typeof ConsoleAdminSessionsIdRoute
@@ -231,6 +271,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_console': typeof ConsoleRouteWithChildren
   '/login': typeof LoginRoute
+  '/welcome': typeof WelcomeRoute
   '/_app/faq': typeof AppFaqRoute
   '/_app/leaderboard': typeof AppLeaderboardRoute
   '/_app/profile': typeof AppProfileRoute
@@ -243,13 +284,17 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/_app/sessions_/$id': typeof AppSessionsIdRouteWithChildren
   '/_app/sessions_/new': typeof AppSessionsNewRoute
+  '/_console/admin/courts': typeof ConsoleAdminCourtsRoute
   '/_console/admin/finance': typeof ConsoleAdminFinanceRoute
   '/_console/admin/members': typeof ConsoleAdminMembersRoute
+  '/_console/admin/money': typeof ConsoleAdminMoneyRoute
   '/_console/admin/sessions': typeof ConsoleAdminSessionsRoute
+  '/_console/admin/today': typeof ConsoleAdminTodayRoute
   '/_console/admin/topups': typeof ConsoleAdminTopupsRoute
   '/api/admin/export': typeof ApiAdminExportRoute
   '/api/cron/cleanup-receipts': typeof ApiCronCleanupReceiptsRoute
   '/api/receipts/$id': typeof ApiReceiptsIdRoute
+  '/_console/admin/': typeof ConsoleAdminIndexRoute
   '/_app/sessions_/$id/$': typeof AppSessionsIdSplatRoute
   '/_console/admin/members_/$id': typeof ConsoleAdminMembersIdRoute
   '/_console/admin/sessions_/$id': typeof ConsoleAdminSessionsIdRoute
@@ -260,6 +305,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/welcome'
     | '/faq'
     | '/leaderboard'
     | '/profile'
@@ -272,13 +318,17 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/sessions/$id'
     | '/sessions/new'
+    | '/admin/courts'
     | '/admin/finance'
     | '/admin/members'
+    | '/admin/money'
     | '/admin/sessions'
+    | '/admin/today'
     | '/admin/topups'
     | '/api/admin/export'
     | '/api/cron/cleanup-receipts'
     | '/api/receipts/$id'
+    | '/admin/'
     | '/sessions/$id/$'
     | '/admin/members/$id'
     | '/admin/sessions/$id'
@@ -287,6 +337,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/welcome'
     | '/faq'
     | '/leaderboard'
     | '/profile'
@@ -299,13 +350,17 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/sessions/$id'
     | '/sessions/new'
+    | '/admin/courts'
     | '/admin/finance'
     | '/admin/members'
+    | '/admin/money'
     | '/admin/sessions'
+    | '/admin/today'
     | '/admin/topups'
     | '/api/admin/export'
     | '/api/cron/cleanup-receipts'
     | '/api/receipts/$id'
+    | '/admin'
     | '/sessions/$id/$'
     | '/admin/members/$id'
     | '/admin/sessions/$id'
@@ -316,6 +371,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_console'
     | '/login'
+    | '/welcome'
     | '/_app/faq'
     | '/_app/leaderboard'
     | '/_app/profile'
@@ -328,13 +384,17 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/_app/sessions_/$id'
     | '/_app/sessions_/new'
+    | '/_console/admin/courts'
     | '/_console/admin/finance'
     | '/_console/admin/members'
+    | '/_console/admin/money'
     | '/_console/admin/sessions'
+    | '/_console/admin/today'
     | '/_console/admin/topups'
     | '/api/admin/export'
     | '/api/cron/cleanup-receipts'
     | '/api/receipts/$id'
+    | '/_console/admin/'
     | '/_app/sessions_/$id/$'
     | '/_console/admin/members_/$id'
     | '/_console/admin/sessions_/$id'
@@ -346,6 +406,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   ConsoleRoute: typeof ConsoleRouteWithChildren
   LoginRoute: typeof LoginRoute
+  WelcomeRoute: typeof WelcomeRoute
   ApiAvatarRoute: typeof ApiAvatarRoute
   ApiDevLoginRoute: typeof ApiDevLoginRoute
   ApiUploadRoute: typeof ApiUploadRoute
@@ -383,6 +444,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/faq': {
@@ -469,6 +537,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSessionsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_console/admin/': {
+      id: '/_console/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof ConsoleAdminIndexRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/_console/admin/courts': {
+      id: '/_console/admin/courts'
+      path: '/admin/courts'
+      fullPath: '/admin/courts'
+      preLoaderRoute: typeof ConsoleAdminCourtsRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
     '/_console/admin/finance': {
       id: '/_console/admin/finance'
       path: '/admin/finance'
@@ -483,11 +565,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleAdminMembersRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/_console/admin/money': {
+      id: '/_console/admin/money'
+      path: '/admin/money'
+      fullPath: '/admin/money'
+      preLoaderRoute: typeof ConsoleAdminMoneyRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
     '/_console/admin/sessions': {
       id: '/_console/admin/sessions'
       path: '/admin/sessions'
       fullPath: '/admin/sessions'
       preLoaderRoute: typeof ConsoleAdminSessionsRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/_console/admin/today': {
+      id: '/_console/admin/today'
+      path: '/admin/today'
+      fullPath: '/admin/today'
+      preLoaderRoute: typeof ConsoleAdminTodayRouteImport
       parentRoute: typeof ConsoleRoute
     }
     '/_console/admin/topups': {
@@ -586,20 +682,28 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface ConsoleRouteChildren {
+  ConsoleAdminCourtsRoute: typeof ConsoleAdminCourtsRoute
   ConsoleAdminFinanceRoute: typeof ConsoleAdminFinanceRoute
   ConsoleAdminMembersRoute: typeof ConsoleAdminMembersRoute
+  ConsoleAdminMoneyRoute: typeof ConsoleAdminMoneyRoute
   ConsoleAdminSessionsRoute: typeof ConsoleAdminSessionsRoute
+  ConsoleAdminTodayRoute: typeof ConsoleAdminTodayRoute
   ConsoleAdminTopupsRoute: typeof ConsoleAdminTopupsRoute
+  ConsoleAdminIndexRoute: typeof ConsoleAdminIndexRoute
   ConsoleAdminMembersIdRoute: typeof ConsoleAdminMembersIdRoute
   ConsoleAdminSessionsIdRoute: typeof ConsoleAdminSessionsIdRoute
   ConsoleAdminSessionsNewRoute: typeof ConsoleAdminSessionsNewRoute
 }
 
 const ConsoleRouteChildren: ConsoleRouteChildren = {
+  ConsoleAdminCourtsRoute: ConsoleAdminCourtsRoute,
   ConsoleAdminFinanceRoute: ConsoleAdminFinanceRoute,
   ConsoleAdminMembersRoute: ConsoleAdminMembersRoute,
+  ConsoleAdminMoneyRoute: ConsoleAdminMoneyRoute,
   ConsoleAdminSessionsRoute: ConsoleAdminSessionsRoute,
+  ConsoleAdminTodayRoute: ConsoleAdminTodayRoute,
   ConsoleAdminTopupsRoute: ConsoleAdminTopupsRoute,
+  ConsoleAdminIndexRoute: ConsoleAdminIndexRoute,
   ConsoleAdminMembersIdRoute: ConsoleAdminMembersIdRoute,
   ConsoleAdminSessionsIdRoute: ConsoleAdminSessionsIdRoute,
   ConsoleAdminSessionsNewRoute: ConsoleAdminSessionsNewRoute,
@@ -613,6 +717,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   ConsoleRoute: ConsoleRouteWithChildren,
   LoginRoute: LoginRoute,
+  WelcomeRoute: WelcomeRoute,
   ApiAvatarRoute: ApiAvatarRoute,
   ApiDevLoginRoute: ApiDevLoginRoute,
   ApiUploadRoute: ApiUploadRoute,

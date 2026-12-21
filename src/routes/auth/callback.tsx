@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { getSupabaseClient } from "@/features/auth/client";
 import { createSessionFn } from "@/features/auth/server";
+import { firstStepAfterSignIn } from "@/features/onboarding/first-run";
 
 export const Route = createFileRoute("/auth/callback")({
   component: AuthCallbackPage,
@@ -26,14 +27,15 @@ function AuthCallbackPage() {
       subscription.unsubscribe();
 
       try {
-        await createSessionFn({
+        const { isNewUser } = await createSessionFn({
           data: {
             access_token: session.access_token,
             refresh_token: session.refresh_token,
           },
         });
         queryClient.removeQueries({ queryKey: ["current-user"] });
-        navigate({ to: "/" });
+        const welcome = firstStepAfterSignIn(isNewUser);
+        navigate(welcome ? { to: "/welcome", search: welcome } : { to: "/" });
       } catch {
         navigate({ to: "/login", search: { error: "session_failed" } });
       }

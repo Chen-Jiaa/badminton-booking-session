@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, ChevronRight, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, SearchX, Users } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { FilterChips } from "@/components/filter-chips";
+import { SearchField } from "@/components/search-field";
+import { balanceText, MemberSheet } from "@/features/members/member-sheet";
 import { useSuspenseQueryDeferred } from "@/hooks/use-suspense-query-deferred";
 import { memberDirectoryQueryOptions, type MemberRow } from "@/features/members/server";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Table,
@@ -15,9 +18,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatCurrency, formatDate, formatDay } from "@/lib/utils";
+
+const VIEWS = ["all", "owing", "hosts", "new"] as const;
+type View = (typeof VIEWS)[number];
+
+const NEW_FOR_MS = 30 * 24 * 60 * 60 * 1000;
+const IN_VIEW: Record<View, (m: MemberRow) => boolean> = {
+  all: () => true,
+  owing: (m) => m.balance < 0,
+  hosts: (m) => m.role !== "PLAYER",
+  new: (m) => Date.now() - new Date(m.joinedAt).getTime() < NEW_FOR_MS,
+};
 
 export const Route = createFileRoute("/_console/admin/members")({
+  validateSearch: (search: Record<string, unknown>): { show?: View } => {
+    const show = VIEWS.find((v) => v === search.show);
+    return show ? { show } : {};
+  },
   loader: ({ context: { queryClient } }) =>
     queryClient.ensureQueryData(memberDirectoryQueryOptions()),
   component: MembersPage,
@@ -36,7 +54,10 @@ const columns: { key: SortKey; label: string; numeric?: boolean }[] = [
 
 function MembersPage() {
   const { data: members } = useSuspenseQueryDeferred(memberDirectoryQueryOptions());
+  const { show: view = "all" } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [search, setSearch] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({
     key: "name",
     desc: false,
@@ -46,51 +67,51 @@ function MembersPage() {
     const q = search.trim().toLowerCase();
     const filtered = q
       ? members.filter((m) => [m.name, m.email, m.phone].some((v) => v?.toLowerCase().includes(q)))
-      : members;
+      : members.filter(IN_VIEW[view]);
 
     return [...filtered].sort((a, b) => {
       const cmp = compare(a, b, sort.key);
       return sort.desc ? -cmp : cmp;
     });
-  }, [members, search, sort]);
+  }, [members, search, sort, view]);
 
-  const owing = members.filter((m) => m.balance < 0);
+  const countOf = (v: View) => members.filter(IN_VIEW[v]).length;
 
   const toggleSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: key !== "name" }));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold lg:text-2xl">Members</h1>
-          <p className="text-sm text-muted-foreground">
-            {members.length} total
-            {owing.length > 0 && (
-              <>
-                {" · "}
-                <span className="text-danger">{owing.length} with a negative balance</span>
-              </>
-            )}
-          </p>
-        </div>
-        <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, email, phone"
-            className="pl-9"
-          />
-        </div>
-      </div>
+    <div className="space-y-3.5">
+      <h1 className="text-xl font-bold lg:text-[28px] lg:leading-9">Members</h1>
+      <SearchField
+        value={search}
+        onChange={setSearch}
+        label="Search members"
+        placeholder="Search name, email, phone"
+      />
+      {!search.trim() && (
+        <FilterChips
+          label="Show"
+          value={view}
+          onChange={(next) => navigate({ search: { show: next }, replace: true })}
+          options={[
+            { value: "all", label: "All", count: countOf("all") },
+            { value: "owing", label: "Owing", count: countOf("owing") },
+            { value: "hosts", label: "Hosts", count: countOf("hosts") },
+            { value: "new", label: "New", count: countOf("new") },
+          ]}
+        />
+      )}
 
       {rows.length === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-muted-foreground">
-            No members match “{search}”
-          </CardContent>
-        </Card>
+        search.trim() ? (
+          <EmptyState icon={SearchX} title={`No members match “${search}”`} />
+        ) : (
+          <EmptyState
+            icon={Users}
+            title={view === "owing" ? "Nobody owes the club" : "Nobody here"}
+          />
+        )
       ) : (
         <>
           {/* Desktop: dense table. Phone: tappable cards. */}
@@ -141,7 +162,7 @@ function MembersPage() {
                           <span className="flex items-center gap-2">
                             <span className="font-medium">{m.name}</span>
                             {m.role !== "PLAYER" && (
-                              <Badge variant="outline" className="text-[11px]">
+                              <Badge variant="secondary" className="text-[11px]">
                                 {m.role}
                               </Badge>
                             )}
@@ -158,8 +179,13 @@ function MembersPage() {
                     <TableCell className="text-sm text-muted-foreground">
                       {m.lastPlayedAt ? formatDate(m.lastPlayedAt) : "Never"}
                     </TableCell>
-                    <TableCell className={cn("text-right font-semibold", balanceClass(m.balance))}>
-                      {formatCurrency(m.balance)}
+                    <TableCell
+                      className={cn(
+                        "text-right font-semibold tabular-nums",
+                        balanceClass(m.balance),
+                      )}
+                    >
+                      {balanceText(m.balance)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -167,53 +193,65 @@ function MembersPage() {
             </Table>
           </Card>
 
-          <div className="space-y-2 lg:hidden">
+          <ul className="divide-y overflow-hidden rounded-2xl border bg-card lg:hidden">
             {rows.map((m) => (
-              <Link key={m.id} to="/admin/members/$id" params={{ id: m.id }} className="block">
-                <Card>
-                  <CardContent className="py-3">
-                    <div className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarImage src={m.image || undefined} />
-                        <AvatarFallback className="bg-brand text-brand-foreground">
-                          {m.name.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <p className="truncate font-medium">{m.name}</p>
-                          {m.role !== "PLAYER" && (
-                            <Badge variant="outline" className="text-[11px]">
-                              {m.role}
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {m.sessionsAttended} sessions · spent {formatCurrency(m.spent)}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className={cn("font-semibold", balanceClass(m.balance))}>
-                          {formatCurrency(m.balance)}
-                        </p>
-                      </div>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
+              <li key={m.id}>
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => setOpenId(m.id)}
+                  className="flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left active:bg-muted"
+                >
+                  <Avatar className="h-9 w-9">
+                    <AvatarImage src={m.image || undefined} alt="" />
+                    <AvatarFallback className="bg-brand text-sm text-brand-foreground">
+                      {m.name.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-[15px] font-medium">{m.name}</span>
+                      {m.role !== "PLAYER" && (
+                        <Badge variant="secondary" className="shrink-0 text-[11px]">
+                          {m.role}
+                        </Badge>
+                      )}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {m.lastPlayedAt
+                        ? `${m.sessionsAttended} session${m.sessionsAttended === 1 ? "" : "s"} · last played ${shortDate(m.lastPlayedAt)}`
+                        : "No sessions yet"}
+                    </span>
+                  </span>
+                  <span
+                    className={cn(
+                      "shrink-0 text-[15px] font-medium tabular-nums",
+                      balanceClass(m.balance),
+                    )}
+                  >
+                    {balanceText(m.balance)}
+                  </span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </>
       )}
+      <MemberSheet
+        member={members.find((m) => m.id === openId) ?? null}
+        onClose={() => setOpenId(null)}
+      />
     </div>
   );
 }
 
 function balanceClass(balance: number) {
-  if (balance < 0) return "text-danger";
-  if (balance < 20) return "text-warning";
-  return "";
+  return balance < 0 ? "text-danger" : "";
+}
+
+/** "11 Nov" */
+function shortDate(iso: string) {
+  return formatDay(new Date(iso)).split(" ").slice(1).join(" ");
 }
 
 function compare(a: MemberRow, b: MemberRow, key: SortKey) {

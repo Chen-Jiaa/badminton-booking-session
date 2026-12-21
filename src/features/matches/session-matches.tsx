@@ -156,13 +156,13 @@ export function SessionMatches({
   return (
     <section className="space-y-3 border-t py-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-bold uppercase tracking-widest text-brand-foreground">Matches</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-brand-strong">Matches</p>
         {me && tally.WIN + tally.LOSS > 0 && (
           <span className="flex items-center gap-1 text-xs font-semibold tabular-nums">
             <span className="rounded-full bg-brand px-2 py-0.5 text-brand-foreground">
               {tally.WIN}W
             </span>
-            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-gray-600">
+            <span className="rounded-full bg-border px-2 py-0.5 text-muted-foreground">
               {tally.LOSS}L
             </span>
           </span>
@@ -194,7 +194,7 @@ export function SessionMatches({
       {canRecord && stickyRecord && (
         <div
           className="fixed left-0 right-0 z-10 pointer-events-none"
-          style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
+          style={{ bottom: "calc(var(--nav-clear) + 0.75rem)" }}
         >
           <div className="container mx-auto max-w-lg px-4 pointer-events-auto">
             <Button variant="brand" size="cta" onClick={startRecording}>

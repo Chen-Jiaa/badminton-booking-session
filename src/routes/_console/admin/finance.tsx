@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useSuspenseQueryDeferred } from "@/hooks/use-suspense-query-deferred";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -15,30 +14,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
-import { Download } from "lucide-react";
+import { cn, formatCurrency, formatDateTime, formatSigned } from "@/lib/utils";
+import { ChevronLeft, Download } from "lucide-react";
 import {
   cashFlowQueryOptions,
-  expensesQueryOptions,
   financeSummaryQueryOptions,
   type FinanceSummary,
   type OwedToPayer,
 } from "@/features/finance/server";
-import { adminWithdrawalsQueryOptions } from "@/features/withdrawal/server";
-import { adminTopUpsQueryOptions } from "@/features/admin/server";
-import { EXPENSE_CATEGORY_LABELS, expenseStatus } from "@/features/finance/format";
-import { AddExpenseButton } from "@/features/finance/expense-form";
-import { ExpenseActions } from "@/features/finance/expense-actions";
-import { WithdrawalActions } from "@/features/finance/withdrawal-actions";
+import { EmptyCard, Responsive } from "@/features/finance/tables";
 
 export const Route = createFileRoute("/_console/admin/finance")({
-  loader: ({ context: { queryClient } }) => {
-    queryClient.prefetchQuery(expensesQueryOptions());
-    queryClient.prefetchQuery(adminWithdrawalsQueryOptions());
-    queryClient.prefetchQuery(adminTopUpsQueryOptions());
-    queryClient.prefetchQuery(cashFlowQueryOptions());
-    return queryClient.ensureQueryData(financeSummaryQueryOptions());
-  },
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([
+      queryClient.ensureQueryData(cashFlowQueryOptions()),
+      queryClient.ensureQueryData(financeSummaryQueryOptions()),
+    ]),
   component: FinancePage,
 });
 
@@ -49,37 +40,23 @@ function FinancePage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl lg:text-2xl font-bold">Finance</h1>
+      <div>
+        <Link
+          to="/admin/money"
+          className="-ml-1 inline-flex h-11 items-center gap-1 pr-2 text-sm font-medium text-brand-strong"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden />
+          Money
+        </Link>
+        <h1 className="text-xl font-bold lg:text-[28px] lg:leading-9">Finance</h1>
+      </div>
 
       {summary && <SummarySection summary={summary} />}
 
-      <Tabs defaultValue="expenses" className="w-full">
-        <TabsList className="w-full lg:w-auto lg:inline-flex">
-          {[
-            ["expenses", "Expenses"],
-            ["topups", "Top-ups"],
-            ["withdrawals", "Payouts"],
-            ["cashflow", "Cash flow"],
-          ].map(([v, label]) => (
-            <TabsTrigger key={v} value={v} className="flex-1 lg:flex-none lg:px-6">
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <TabsContent value="expenses" className="mt-4">
-          <ExpensesTab />
-        </TabsContent>
-        <TabsContent value="topups" className="mt-4">
-          <TopUpsTab />
-        </TabsContent>
-        <TabsContent value="withdrawals" className="mt-4">
-          <WithdrawalsTab />
-        </TabsContent>
-        <TabsContent value="cashflow" className="mt-4">
-          <CashFlowTab />
-        </TabsContent>
-      </Tabs>
+      <section className="space-y-3">
+        <h2 className="font-semibold">Cash flow</h2>
+        <CashFlow />
+      </section>
 
       <ExportSection />
     </div>
@@ -104,8 +81,8 @@ function SummarySection({ summary }: { summary: Summary }) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <p className={`text-3xl font-bold ${short ? "text-danger" : "text-success"}`}>
-              {formatCurrency(summary.trueSurplus)}
+            <p className={`text-3xl font-bold tabular-nums ${short ? "text-danger" : ""}`}>
+              {formatSigned(summary.trueSurplus)}
             </p>
             {awaiting ? (
               <p className="text-xs text-muted-foreground">
@@ -125,9 +102,9 @@ function SummarySection({ summary }: { summary: Summary }) {
 
         <div className="grid grid-cols-2 gap-3 lg:col-span-2 lg:grid-cols-4">
           <StatCard label="Club cash" value={summary.clubCash} />
-          <StatCard label="Owed to members" value={summary.memberLiability} negative />
-          <StatCard label="Owed to organisers" value={summary.owedToAccountant} negative />
-          <StatCard label="Unpaid bills" value={summary.unpaidExpenses} negative />
+          <StatCard label="Owed to members" value={summary.memberLiability} />
+          <StatCard label="Owed to organisers" value={summary.owedToAccountant} />
+          <StatCard label="Unpaid bills" value={summary.unpaidExpenses} />
         </div>
       </div>
 
@@ -143,7 +120,7 @@ function SummarySection({ summary }: { summary: Summary }) {
               {summary.owedBreakdown.map((p) => (
                 <div key={p.id} className="flex justify-between">
                   <span>{p.name}</span>
-                  <span className="font-semibold text-danger">{formatCurrency(p.amount)}</span>
+                  <span className="font-semibold tabular-nums">{formatCurrency(p.amount)}</span>
                 </div>
               ))}
             </CardContent>
@@ -170,22 +147,12 @@ function SummarySection({ summary }: { summary: Summary }) {
   );
 }
 
-function StatCard({
-  label,
-  value,
-  negative,
-}: {
-  label: string;
-  value: number;
-  negative?: boolean;
-}) {
+function StatCard({ label, value }: { label: string; value: number }) {
   return (
     <Card>
       <CardContent className="py-4">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className={`text-lg font-semibold ${negative && value > 0 ? "text-danger" : ""}`}>
-          {formatCurrency(value)}
-        </p>
+        <p className="text-lg font-semibold tabular-nums">{formatCurrency(value)}</p>
       </CardContent>
     </Card>
   );
@@ -200,333 +167,9 @@ function SplitRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function EmptyCard({ children }: { children: React.ReactNode }) {
-  return (
-    <Card>
-      <CardContent className="py-8 text-center text-muted-foreground">{children}</CardContent>
-    </Card>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const variant =
-    status === "CONFIRMED" || status === "REIMBURSED"
-      ? "success"
-      : status === "REJECTED" || status === "UNPAID"
-        ? "destructive"
-        : "secondary";
-  return <Badge variant={variant}>{status}</Badge>;
-}
-
-/** Table on desktop, cards on mobile — same data, no horizontal scrolling on a phone. */
-function Responsive({ table, cards }: { table: React.ReactNode; cards: React.ReactNode }) {
-  return (
-    <>
-      <div className="hidden lg:block">
-        <Card>
-          <CardContent className="p-0">{table}</CardContent>
-        </Card>
-      </div>
-      <div className="lg:hidden space-y-3">{cards}</div>
-    </>
-  );
-}
-
-/* ── Expenses ─────────────────────────────────────────────────────────────── */
-
-function ExpensesTab() {
-  const { data: expenses = [] } = useQuery(expensesQueryOptions());
-
-  if (expenses.length === 0) {
-    return (
-      <div className="space-y-3">
-        <div className="flex justify-end">
-          <AddExpenseButton />
-        </div>
-        <EmptyCard>No expenses recorded yet</EmptyCard>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex justify-end">
-        <AddExpenseButton />
-      </div>
-
-      <Responsive
-        table={
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Recorded</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Detail</TableHead>
-                <TableHead>Reimburse to</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {expenses.map((e) => {
-                const status = expenseStatus(e);
-                return (
-                  <TableRow key={e.id}>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {formatDateTime(e.createdAt)}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {EXPENSE_CATEGORY_LABELS[e.category] ?? e.category}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {e.note ??
-                        (e.session ? `Session ${formatDateTime(e.session.startTime)}` : "—")}
-                    </TableCell>
-                    <TableCell>{e.paidBy?.name ?? "—"}</TableCell>
-                    <TableCell className="text-right font-semibold whitespace-nowrap">
-                      {formatCurrency(e.amount)}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={status} />
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end">
-                        <ExpenseActions expenseId={e.id} status={status} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        }
-        cards={expenses.map((e) => {
-          const status = expenseStatus(e);
-          return (
-            <Card key={e.id}>
-              <CardContent className="py-4 space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold">
-                      {EXPENSE_CATEGORY_LABELS[e.category] ?? e.category}
-                    </p>
-                    <p className="text-2xl font-bold text-brand-foreground">
-                      {formatCurrency(e.amount)}
-                    </p>
-                    {e.note && <p className="text-xs text-muted-foreground">{e.note}</p>}
-                    {e.session && (
-                      <p className="text-xs text-muted-foreground">
-                        Session {formatDateTime(e.session.startTime)}
-                      </p>
-                    )}
-                    {e.paidBy && (
-                      <p className="text-xs text-muted-foreground">Reimburse to {e.paidBy.name}</p>
-                    )}
-                  </div>
-                  <StatusBadge status={status} />
-                </div>
-                <ExpenseActions expenseId={e.id} status={status} />
-              </CardContent>
-            </Card>
-          );
-        })}
-      />
-    </div>
-  );
-}
-
-/* ── Top-ups ──────────────────────────────────────────────────────────────── */
-
-function TopUpsTab() {
-  const { data } = useQuery(adminTopUpsQueryOptions());
-  const rows = data?.recent ?? [];
-  const pendingCount = data?.pending?.length ?? 0;
-
-  if (rows.length === 0) return <EmptyCard>No top-up requests yet</EmptyCard>;
-
-  return (
-    <div className="space-y-3">
-      {pendingCount > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {pendingCount} awaiting review — approve them on the{" "}
-          <span className="font-medium">Pending Top-Ups</span> page.
-        </p>
-      )}
-
-      <Responsive
-        table={
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Requested</TableHead>
-                <TableHead>Member</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Resolved</TableHead>
-                <TableHead>Receipt</TableHead>
-                <TableHead>Reason</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {formatDateTime(r.createdAt)}
-                  </TableCell>
-                  <TableCell className="font-medium">{r.user.name}</TableCell>
-                  <TableCell className="text-right font-semibold whitespace-nowrap">
-                    {formatCurrency(r.amount)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={r.status} />
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {r.confirmedAt ? formatDateTime(r.confirmedAt) : "—"}
-                  </TableCell>
-                  <TableCell>
-                    {r.receiptUrl ? (
-                      <a
-                        href={`/api/receipts/${r.id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-brand-foreground underline"
-                      >
-                        View
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{r.rejectReason ?? "—"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        }
-        cards={rows.map((r) => (
-          <Card key={r.id}>
-            <CardContent className="py-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-medium">{r.user.name}</p>
-                  <p className="text-sm font-semibold">{formatCurrency(r.amount)}</p>
-                  <p className="text-xs text-muted-foreground">{formatDateTime(r.createdAt)}</p>
-                  {r.rejectReason && <p className="text-xs text-danger">{r.rejectReason}</p>}
-                </div>
-                <StatusBadge status={r.status} />
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      />
-    </div>
-  );
-}
-
-/* ── Withdrawals ──────────────────────────────────────────────────────────── */
-
-function WithdrawalsTab() {
-  const { data } = useQuery(adminWithdrawalsQueryOptions());
-  const pending = data?.pending ?? [];
-  const recent = data?.recent ?? [];
-
-  return (
-    <div className="space-y-5">
-      <div className="space-y-3">
-        <h2 className="text-sm font-semibold">Pending ({pending.length})</h2>
-        {pending.length === 0 ? (
-          <EmptyCard>No pending payouts</EmptyCard>
-        ) : (
-          <div className="grid gap-3 lg:grid-cols-2">
-            {pending.map((req) => (
-              <Card key={req.id}>
-                <CardContent className="py-4 space-y-3">
-                  <div>
-                    <p className="font-semibold">{req.user.name}</p>
-                    <p className="text-2xl font-bold text-brand-foreground">
-                      {formatCurrency(req.amount)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {req.paymentMethod === "DUITNOW"
-                        ? `DuitNow ${req.duitnowPhone}`
-                        : `${req.bankName} ${req.accountNumber}`}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{formatDateTime(req.createdAt)}</p>
-                    {req.note && <p className="text-xs text-muted-foreground">{req.note}</p>}
-                  </div>
-                  <WithdrawalActions requestId={req.id} />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="space-y-3">
-        <h2 className="text-sm font-semibold">History</h2>
-        {recent.length === 0 ? (
-          <EmptyCard>Nothing yet</EmptyCard>
-        ) : (
-          <Responsive
-            table={
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Requested</TableHead>
-                    <TableHead>Member</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead>Method</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Resolved</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recent.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {formatDateTime(r.createdAt)}
-                      </TableCell>
-                      <TableCell className="font-medium">{r.user.name}</TableCell>
-                      <TableCell className="text-right font-semibold whitespace-nowrap">
-                        {formatCurrency(r.amount)}
-                      </TableCell>
-                      <TableCell>{r.paymentMethod ?? "—"}</TableCell>
-                      <TableCell>
-                        <StatusBadge status={r.status} />
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {r.resolvedAt ? formatDateTime(r.resolvedAt) : "—"}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            }
-            cards={recent.map((r) => (
-              <Card key={r.id}>
-                <CardContent className="py-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">{r.user.name}</p>
-                      <p className="text-sm">{formatCurrency(r.amount)}</p>
-                      <p className="text-xs text-muted-foreground">{formatDateTime(r.createdAt)}</p>
-                    </div>
-                    <StatusBadge status={r.status} />
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
 /* ── Cash flow ────────────────────────────────────────────────────────────── */
 
-function CashFlowTab() {
+function CashFlow() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const range = {
@@ -545,8 +188,8 @@ function CashFlowTab() {
         <Card className="lg:w-72">
           <CardContent className="py-3 flex justify-between text-sm">
             <span className="text-muted-foreground">Net cash movement</span>
-            <span className={`font-semibold ${net < 0 ? "text-danger" : "text-success"}`}>
-              {formatCurrency(net)}
+            <span className={cn("font-semibold tabular-nums", net < 0 && "text-danger")}>
+              {formatSigned(net)}
             </span>
           </CardContent>
         </Card>
@@ -578,13 +221,8 @@ function CashFlowTab() {
                     </TableCell>
                     <TableCell>{e.description}</TableCell>
                     <TableCell>{e.who ?? "—"}</TableCell>
-                    <TableCell
-                      className={`text-right font-semibold whitespace-nowrap ${
-                        e.amount < 0 ? "text-danger" : "text-success"
-                      }`}
-                    >
-                      {e.amount < 0 ? "−" : "+"}
-                      {formatCurrency(Math.abs(e.amount))}
+                    <TableCell className="text-right font-semibold whitespace-nowrap tabular-nums">
+                      {formatSigned(e.amount)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -602,13 +240,8 @@ function CashFlowTab() {
                       {formatDateTime(e.at)}
                     </p>
                   </div>
-                  <span
-                    className={`font-semibold whitespace-nowrap ${
-                      e.amount < 0 ? "text-danger" : "text-success"
-                    }`}
-                  >
-                    {e.amount < 0 ? "−" : "+"}
-                    {formatCurrency(Math.abs(e.amount))}
+                  <span className="font-semibold whitespace-nowrap tabular-nums">
+                    {formatSigned(e.amount)}
                   </span>
                 </div>
               </CardContent>
@@ -619,8 +252,6 @@ function CashFlowTab() {
     </div>
   );
 }
-
-/* ── Members ──────────────────────────────────────────────────────────────── */
 
 /* ── Shared ───────────────────────────────────────────────────────────────── */
 
@@ -687,9 +318,9 @@ function ExportSection() {
               key={d.key}
               href={href(d.key)}
               download
-              className="flex items-center justify-center gap-2 rounded-lg border p-3 text-sm font-medium hover:bg-gray-50 transition-colors"
+              className="flex items-center justify-center gap-2 rounded-lg border p-3 text-sm font-medium hover:bg-muted transition-colors"
             >
-              <Download className="h-4 w-4 text-brand-foreground" />
+              <Download className="h-4 w-4 text-brand-strong" />
               {d.label}
             </a>
           ))}

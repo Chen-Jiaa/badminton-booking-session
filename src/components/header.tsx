@@ -1,6 +1,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
+import { ShuttleIcon } from "@/components/shuttle-icon";
 import { StreakNav } from "@/features/profile/streak-card";
 
 interface HeaderProps {
@@ -12,10 +13,10 @@ interface HeaderProps {
 
 export function Header({ user }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 bg-black px-4 py-3 text-white">
-      <div className="container mx-auto max-w-lg flex items-center justify-between">
+    <header className="sticky top-0 z-40 flex h-14 items-center border-b border-border-chrome bg-black px-4 text-white">
+      <div className="container mx-auto max-w-lg flex w-full items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <span className="text-lg">🏸</span>
+          <ShuttleIcon className="h-5 w-5" />
           <span className="font-semibold">Badminton Club</span>
         </Link>
         {user ? (
@@ -23,6 +24,7 @@ export function Header({ user }: HeaderProps) {
             <StreakNav />
             <Link
               to="/profile"
+              aria-label="Profile"
               className="-my-1 -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full"
             >
               <Avatar className="h-8 w-8">

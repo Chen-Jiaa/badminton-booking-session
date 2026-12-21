@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,10 +25,13 @@ export function AdjustBalanceDialog({
   userId,
   memberName,
   balance,
+  trigger,
 }: {
   userId: string;
   memberName: string;
   balance: number;
+  /** Defaults to a small outline button. */
+  trigger?: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
@@ -62,6 +65,7 @@ export function AdjustBalanceDialog({
         queryClient.invalidateQueries({ queryKey: ["admin", "member-directory"] }),
         queryClient.invalidateQueries({ queryKey: ["admin", "member-totals"] }),
         queryClient.invalidateQueries({ queryKey: ["admin", "finance-summary"] }),
+        queryClient.invalidateQueries({ queryKey: ["current-user"] }),
       ]);
     } catch {
       toast.error("Something went wrong");
@@ -73,9 +77,11 @@ export function AdjustBalanceDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          Adjust balance
-        </Button>
+        {trigger ?? (
+          <Button variant="outline" size="sm">
+            Adjust balance
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

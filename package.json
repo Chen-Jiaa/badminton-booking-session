@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite dev",
+    "dev": "NODE_OPTIONS=\"$NODE_OPTIONS --require ./scripts/dev-crash-guard.cjs\" vite dev",
     "dev:test": "tsx scripts/dev-test.ts",
     "dev:local": "tsx scripts/dev-local.ts",
     "shot": "tsx scripts/shot.ts",

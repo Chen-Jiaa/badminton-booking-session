@@ -8,15 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { removeAvatarFn, updateNameFn } from "@/features/profile/server";
-import {
-  checkAvatarSource,
-  cropAvatar,
-  ensureAvatarReadable,
-  isCustomAvatar,
-  type CropArea,
-} from "@/features/profile/avatar";
+import { isCustomAvatar } from "@/features/profile/avatar";
 import { AvatarCropper } from "@/features/profile/avatar-cropper";
 import { PhoneForm } from "@/features/profile/phone-form";
+import { useAvatarUpload } from "@/features/profile/use-avatar-upload";
 import { NotificationToggle } from "@/features/profile/notification-toggle";
 
 type Props = {
@@ -32,45 +27,13 @@ type Props = {
 export function ProfileHeader({ name, email, role, image, phone, notificationsEnabled }: Props) {
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [picked, setPicked] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const { picked, uploading, setUploading, onPick, upload, cancel } = useAvatarUpload();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
   const [saving, setSaving] = useState(false);
 
   // The name and photo show on the leaderboard, matches and rosters, so refresh everything
   const refresh = () => queryClient.invalidateQueries();
-
-  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = ""; // so picking the same photo again still fires
-    if (!file) return;
-    try {
-      checkAvatarSource(file);
-      await ensureAvatarReadable(file);
-      setPicked(file);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't read that photo");
-    }
-  }
-
-  async function uploadCropped(area: CropArea) {
-    if (!picked) return;
-    setUploading(true);
-    try {
-      const body = new FormData();
-      body.append("file", await cropAvatar(picked, area));
-      const res = await fetch("/api/avatar", { method: "POST", body });
-      if (!res.ok) throw new Error((await res.text()) || "Couldn't upload photo");
-      await refresh();
-      setPicked(null);
-      toast.success("Photo updated");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't upload photo");
-    } finally {
-      setUploading(false);
-    }
-  }
 
   async function removePhoto() {
     setUploading(true);
@@ -110,8 +73,8 @@ export function ProfileHeader({ name, email, role, image, phone, notificationsEn
           <NotificationToggle enabled={notificationsEnabled} />
         </div>
       )}
-      <CardContent className="pt-6">
-        <div className="flex items-center gap-4">
+      <CardContent className="pt-6 pb-4">
+        <div className="flex items-start gap-4">
           <div className="shrink-0">
             <button
               type="button"
@@ -120,13 +83,13 @@ export function ProfileHeader({ name, email, role, image, phone, notificationsEn
               disabled={uploading}
               className="relative block rounded-full"
             >
-              <Avatar className="h-16 w-16">
+              <Avatar className="h-20 w-20">
                 <AvatarImage src={image || undefined} />
-                <AvatarFallback className="text-lg bg-brand text-brand-foreground">
+                <AvatarFallback className="bg-brand text-3xl font-semibold text-brand-foreground">
                   {name.charAt(0) || "U"}
                 </AvatarFallback>
               </Avatar>
-              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border bg-background">
+              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border bg-card">
                 {uploading ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
@@ -143,10 +106,10 @@ export function ProfileHeader({ name, email, role, image, phone, notificationsEn
               onChange={onPick}
             />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 text-left">
             {editing ? (
               <form
-                className="flex gap-2"
+                className="flex flex-wrap justify-end gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   saveName();
@@ -161,7 +124,7 @@ export function ProfileHeader({ name, email, role, image, phone, notificationsEn
                   aria-label="Your name"
                   disabled={saving}
                   onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
-                  className="min-w-0 text-base"
+                  className="w-full min-w-0 text-base"
                 />
                 <Button
                   type="button"
@@ -176,8 +139,8 @@ export function ProfileHeader({ name, email, role, image, phone, notificationsEn
                 </Button>
               </form>
             ) : (
-              <div className="flex items-center gap-1 pr-8">
-                <h2 className="truncate text-xl font-semibold">{name}</h2>
+              <div className="flex items-center pr-10">
+                <h2 className="truncate text-xl font-bold">{name}</h2>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -192,8 +155,11 @@ export function ProfileHeader({ name, email, role, image, phone, notificationsEn
               </div>
             )}
             <p className="truncate text-sm text-muted-foreground">{email}</p>
-            <div className="mt-1 flex items-center gap-2">
-              <Badge variant="secondary">{role}</Badge>
+            <div className="mt-1">
+              <PhoneForm phone={phone} isHost={role === "HOST" || role === "ADMIN"} />
+            </div>
+            <div className="mt-1 flex flex-col items-start gap-1.5">
+              {role !== "PLAYER" && <Badge variant="secondary">{role}</Badge>}
               {isCustomAvatar(image) && !uploading && (
                 <button
                   type="button"
@@ -206,16 +172,8 @@ export function ProfileHeader({ name, email, role, image, phone, notificationsEn
             </div>
           </div>
         </div>
-        <div className="mt-4 border-t pt-3">
-          <PhoneForm phone={phone} isHost={role === "HOST" || role === "ADMIN"} />
-        </div>
       </CardContent>
-      <AvatarCropper
-        file={picked}
-        saving={uploading}
-        onCancel={() => setPicked(null)}
-        onSave={uploadCropped}
-      />
+      <AvatarCropper file={picked} saving={uploading} onCancel={cancel} onSave={upload} />
     </Card>
   );
 }

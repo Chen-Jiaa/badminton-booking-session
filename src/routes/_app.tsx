@@ -1,9 +1,11 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { currentUserQueryOptions } from "@/features/auth/server";
 import { useSuspenseQueryDeferred } from "@/hooks/use-suspense-query-deferred";
 import { Header } from "@/components/header";
 import { BottomNav } from "@/components/bottom-nav";
-import { InstallCard } from "@/components/install-card";
+import { OfflineBanner } from "@/components/offline-banner";
+import { rememberPlayerTab } from "@/lib/last-player-tab";
 import { walletQueryOptions } from "@/features/wallet/server";
 import { sessionsQueryOptions } from "@/features/sessions/server";
 import { profileQueryOptions } from "@/features/profile/server";
@@ -21,21 +23,20 @@ export const Route = createFileRoute("/_app")({
 
 function DashboardLayout() {
   const { data: user } = useSuspenseQueryDeferred(currentUserQueryOptions());
+  const { pathname } = useLocation();
+  useEffect(() => rememberPlayerTab(pathname), [pathname]);
 
   return (
-    <div
-      className="min-h-dvh bg-gray-50"
-      style={{ paddingBottom: "calc(5rem + env(safe-area-inset-bottom))" }}
-    >
+    <div className="min-h-dvh" style={{ paddingBottom: "calc(var(--nav-clear) + 1rem)" }}>
       <Header user={user} />
+      <OfflineBanner />
       <main className="container mx-auto max-w-lg px-4 py-6">
-        <InstallCard />
         <Outlet />
       </main>
       <BottomNav
-        userRole={user?.role}
-        pendingCount={(user?.pendingTopupsCount ?? 0) + (user?.pendingWithdrawalsCount ?? 0)}
-        pendingMatchesCount={user?.pendingMatchesCount ?? 0}
+        isAdmin={user?.role === "ADMIN"}
+        adminTodoCount={user?.adminTodoCount}
+        pendingMatchesCount={user?.pendingMatchesCount}
       />
     </div>
   );

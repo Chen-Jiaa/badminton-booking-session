@@ -5,7 +5,7 @@ Where things live, so you can open the right file instead of grepping. Paths are
 
 ## Pages → files
 
-Player app (`routes/_app.tsx` is the shell: header, bottom nav, PWA install card).
+Player app (`routes/_app.tsx` is the shell: header, glass bottom nav, offline banner).
 
 | URL                        | Route file                                     | Main pieces                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | -------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,17 +21,26 @@ Player app (`routes/_app.tsx` is the shell: header, bottom nav, PWA install card
 | `/faq`                     | `routes/_app/faq.tsx`                          | `features/faq/content.ts` (all questions/answers), `faq-list.tsx` (tap-to-expand), `help-link.tsx` (the small "?" icon; `/faq?q=<id>` opens one answer). "?" links live on Wallet, "Your guests" and the leave dialog; the entry row is on Profile                                                                                                                                                                                                            |
 | `/login`, `/auth/callback` | `routes/login.tsx`, `routes/auth/callback.tsx` | `features/auth/login-buttons.tsx` (Google via Supabase)                                                                                                                                                                                                                                                                                                                                                                                                       |
 
-Admin console (`routes/_console.tsx` is the shell, `components/console-nav.tsx`; ADMIN only).
-There is no `/admin` index page.
+First sign-in: `/welcome` (`routes/welcome.tsx`, no header or nav; `?step=about|install|notify|done`),
+built from `features/onboarding/*`. `routes/auth/callback.tsx` sends new accounts there
+(`createSessionFn` returns `isNewUser`); `first-run.ts` decides which steps apply on this phone.
+The same folder has `get-started-card.tsx` (the checklist on Sessions).
 
-| URL                                    | Route file                                | Main pieces                                                                                                                             |
-| -------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `/admin/sessions`                      | `routes/_console/admin/sessions.tsx`      | `features/admin/session-list.tsx`                                                                                                       |
-| `/admin/sessions/:id`                  | `routes/_console/admin/sessions_.$id.tsx` | `add-player-form`, `session-actions-menu` (⋯: copy link, duplicate, delete), `lock-session-form`, `features/sessions/roster-manage.tsx` |
-| `/admin/sessions/new`                  | `routes/_console/admin/sessions_.new.tsx` | `features/admin/session-form.tsx` (same form as hosts)                                                                                  |
-| `/admin/topups`                        | `routes/_console/admin/topups.tsx`        | `features/admin/topup-actions.tsx`, `features/finance/withdrawal-actions.tsx` (top-ups **and** withdrawals)                             |
-| `/admin/finance`                       | `routes/_console/admin/finance.tsx`       | `features/finance/*` (expenses, cash flow, summary)                                                                                     |
-| `/admin/members`, `/admin/members/:id` | `routes/_console/admin/members*.tsx`      | `features/members/adjust-balance-dialog.tsx`                                                                                            |
+Admin mode (`routes/_console.tsx` is the shell, `components/admin-nav.tsx` has the phone tab
+bar, desktop sidebar and "Switch to playing"; ADMIN only). `/admin` redirects to `/admin/today`.
+The to-do counts come from `features/admin/todo.ts`, which the Today page also lists from; the
+player app's Admin tab uses the same rules in `fetchCurrentUserFn`, so change both together.
+
+| URL | Route file | Main pieces |
+| --- | --- | --- |
+| `/admin/today` | `routes/_console/admin/today.tsx` | to-do list, today's games, club tools; week table + surplus on desktop |
+| `/admin/sessions` | `routes/_console/admin/sessions.tsx` | `features/admin/session-list.tsx` (rows + `SessionActionCard`), `session-status.ts` (what needs action). `?show=action\|upcoming\|past` |
+| `/admin/sessions/:id` | `routes/_console/admin/sessions_.$id.tsx` | `add-player-form`, `session-actions-menu` (⋯: copy link, duplicate, delete), `lock-session-form`, `features/sessions/roster-manage.tsx` |
+| `/admin/sessions/new` | `routes/_console/admin/sessions_.new.tsx` | `features/admin/session-form.tsx` (same form as hosts) |
+| `/admin/money` | `routes/_console/admin/money.tsx` | `features/finance/review-cards.tsx` (approve top-ups, pay withdrawals, approve all), `tables.tsx` (history, expenses). `?show=review\|topups\|payouts\|expenses`. `/admin/topups` redirects here |
+| `/admin/finance` | `routes/_console/admin/finance.tsx` | full summary, cash flow, CSV exports (opened from the surplus card on Money) |
+| `/admin/members`, `/admin/members/:id` | `routes/_console/admin/members*.tsx` | `features/members/member-sheet.tsx` (phone action sheet), `adjust-balance-dialog.tsx`, `toggle-host-button.tsx` |
+| `/admin/courts` | `routes/_console/admin/courts.tsx` | add/remove venues |
 
 API routes (`routes/api/`): `avatar.ts` (profile photo upload → public `avatars` bucket), `upload.ts` (receipt upload, 2 MB photos, to the private
 `receipts` bucket), `receipts.$id.ts` (admin "View receipt" → 60 s signed link),
@@ -77,7 +86,7 @@ Each has a matching `xxxQueryOptions`. Zod schemas for every mutation are in `li
 | `lib/push.ts` / `lib/push-client.ts` | every `send…Notification` / browser subscribe                                                                               | server / client |
 | `lib/google-sheet.ts`                | append approved top-ups/withdrawals to the Sheet                                                                            | server-only     |
 | `lib/supabase.ts`                    | receipt upload / signed link / delete; profile photo upload (`avatars` bucket)                                              | server-only     |
-| `lib/utils.ts`                       | `cn`, `CLUB_TIME_ZONE`, `formatCurrency`, `formatDate(Time)`                                                                | client-safe     |
+| `lib/utils.ts`                       | `cn`, `CLUB_TIME_ZONE`, `formatCurrency`, `formatSigned`, `formatDate(Time)`, `formatDay`, `formatClock`, `formatWhen`                                                                | client-safe     |
 | `lib/phone.ts`                       | `whatsAppLink` (host contact)                                                                                               | client-safe     |
 | `middleware/auth.ts`                 | `sessionMiddleware`, `verifyAccessToken` (Supabase JWKS, or the e2e secret)                                                 | both            |
 
@@ -86,6 +95,11 @@ Next.js version.
 
 ## Shared UI
 
+- `components/glass-bar.tsx`: the floating tab bar (player app and admin mode).
+- `components/empty-state.tsx`, `status-screens.tsx` (404 + error page), `offline-banner.tsx`,
+  `filter-chips.tsx`, `search-field.tsx`. Counts are `CountBadge` in `components/ui/badge.tsx`.
+- `features/sessions/no-balance-sheet.tsx`: "Not enough balance" when joining.
+- `lib/install.ts`: Add to Home Screen prompt and "is it installed". `lib/last-player-tab.ts`.
 - `features/sessions/guests-panel.tsx`: `GuestsSection` ("Your guests" + the Bring a friend sheet).
 - `features/sessions/roster-manage.tsx`: `LateCancelRequests`, `WaitlistPanel`,
   `AddWalkInButton`, `RemovePlayerDialog`. Used by both the session page and the console.

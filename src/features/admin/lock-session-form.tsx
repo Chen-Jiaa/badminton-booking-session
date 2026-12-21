@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 import { Lock, Loader2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { useAdminRefresh } from "@/features/admin/use-admin-refresh";
 import { lockSessionFn, memberNamesQueryOptions } from "@/features/admin/server";
 
 const CLUB_STOCK = "CLUB_STOCK";
@@ -41,16 +42,24 @@ export function LockSessionForm({
   const [shuttleCost, setShuttleCost] = useState("0");
   const [shuttleCount, setShuttleCount] = useState("0");
   const [supplier, setSupplier] = useState<string>(CLUB_STOCK);
+  const [charge, setCharge] = useState("");
   const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const queryClient = useQueryClient();
+  const refresh = useAdminRefresh();
   const { data: members = [] } = useQuery(memberNamesQueryOptions());
 
   const parsedShuttleCost = parseFloat(shuttleCost) || 0;
   const parsedShuttleCount = parseInt(shuttleCount, 10) || 0;
   const courtCost = courts * costPerCourt;
   const totalCost = courtCost + parsedShuttleCost;
-  const costPerPlayer = playerCount > 0 ? totalCost / playerCount : 0;
+  const calculatedPerPlayer = playerCount > 0 ? totalCost / playerCount : 0;
+  const roundedUp = Math.ceil(calculatedPerPlayer);
+  // Blank = charge the worked-out share; a number = the host's own (rounded) amount
+  const override = charge.trim() === "" ? null : parseFloat(charge);
+  const overrideInvalid = override !== null && (!Number.isFinite(override) || override < 0);
+  const costPerPlayer = override !== null && !overrideInvalid ? override : calculatedPerPlayer;
+  // Positive = the club collects more than the session cost
+  const difference = costPerPlayer * playerCount - totalCost;
 
   async function handleLock() {
     setLoading(true);
@@ -61,6 +70,7 @@ export function LockSessionForm({
           shuttleCount: parsedShuttleCount,
           shuttleCost: parsedShuttleCost,
           shuttleSupplierId: supplier === CLUB_STOCK ? null : supplier,
+          chargePerPlayer: override !== null && !overrideInvalid ? override : null,
         },
       });
       if (result.type !== "SUCCESS") {
@@ -70,13 +80,7 @@ export function LockSessionForm({
       }
       toast.success("Session finalized and costs deducted");
       setConfirming(false);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["sessions", sessionId] }),
-        queryClient.invalidateQueries({ queryKey: ["sessions"] }),
-        queryClient.invalidateQueries({ queryKey: ["current-user"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin", "sessions", sessionId] }),
-        queryClient.invalidateQueries({ queryKey: ["wallet"] }),
-      ]);
+      await refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to finalize session");
     } finally {
@@ -141,7 +145,7 @@ export function LockSessionForm({
         </div>
       )}
 
-      <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+      <div className="bg-muted rounded-lg p-4 space-y-2">
         <div className="flex justify-between text-sm">
           <span>
             Court cost ({courts} × {formatCurrency(costPerCourt)})
@@ -156,16 +160,55 @@ export function LockSessionForm({
           <span>Total</span>
           <span>{formatCurrency(totalCost)}</span>
         </div>
-        <div className="flex justify-between text-brand-foreground font-semibold">
-          <span>Per player ({playerCount} players)</span>
+        <div className="flex justify-between text-sm text-muted-foreground">
+          <span>Worked out per player ({playerCount} players)</span>
+          <span>{formatCurrency(calculatedPerPlayer)}</span>
+        </div>
+        <div className="flex justify-between text-brand-strong font-semibold">
+          <span>Charging each player</span>
           <span>{formatCurrency(costPerPlayer)}</span>
         </div>
+        {Math.abs(difference) >= 0.005 && (
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>{difference > 0 ? "Club collects extra" : "Club absorbs"}</span>
+            <span>{formatCurrency(Math.abs(difference))}</span>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <Label htmlFor="chargePerPlayer">Charge per player (RM), optional</Label>
+        <div className="mt-1 flex gap-2">
+          <Input
+            id="chargePerPlayer"
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0"
+            value={charge}
+            onChange={(e) => setCharge(e.target.value)}
+            placeholder={calculatedPerPlayer.toFixed(2)}
+          />
+          {playerCount > 0 && roundedUp !== calculatedPerPlayer && (
+            <Button
+              type="button"
+              variant="outline"
+              className="shrink-0"
+              onClick={() => setCharge(String(roundedUp))}
+            >
+              Round up to {formatCurrency(roundedUp)}
+            </Button>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground mt-1">
+          Leave blank to charge the worked-out share. Whatever you enter is what every player pays.
+        </p>
       </div>
 
       <Button
         onClick={() => setConfirming(true)}
         className="w-full"
-        disabled={loading || playerCount === 0}
+        disabled={loading || playerCount === 0 || overrideInvalid}
       >
         <Lock className="h-4 w-4 mr-2" />
         Finalize Session &amp; Deduct from Balances
@@ -199,6 +242,12 @@ export function LockSessionForm({
               <span>Total</span>
               <span>{formatCurrency(totalCost)}</span>
             </div>
+            {override !== null && Math.abs(difference) >= 0.005 && (
+              <div className="flex justify-between text-muted-foreground">
+                <span>{difference > 0 ? "Club collects extra" : "Club absorbs"}</span>
+                <span>{formatCurrency(Math.abs(difference))}</span>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={loading} onClick={() => setConfirming(false)}>

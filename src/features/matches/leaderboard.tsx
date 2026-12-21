@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, Crown, Flame } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Flame, Trophy } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/utils";
 import { AvatarStack } from "./controls";
 import { useQuery } from "@tanstack/react-query";
@@ -64,7 +65,7 @@ export function Leaderboard({
       <h1 className="text-xl font-bold">Leaderboard</h1>
 
       {/* Month switcher: every month keeps its own final standings */}
-      <div className="flex items-center justify-between rounded-xl border bg-white px-2 py-2">
+      <div className="flex items-center justify-between">
         <button
           type="button"
           aria-label="Previous month"
@@ -77,9 +78,7 @@ export function Leaderboard({
         <div className="text-center">
           <p className="font-semibold">{monthLabel(data.month)}</p>
           <p className="text-xs text-muted-foreground">
-            {inProgress
-              ? `In progress · resets in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`
-              : "Final standings"}
+            {inProgress ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left` : "Final standings"}
           </p>
         </div>
         <button
@@ -93,11 +92,19 @@ export function Leaderboard({
         </button>
       </div>
 
+      <Tabs value={board} onValueChange={(v) => setBoard(v as Board)}>
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="attendance">Attendance</TabsTrigger>
+          <TabsTrigger value="players">Top players</TabsTrigger>
+          <TabsTrigger value="teams">Top teams</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
       {/* My month at a glance, for whichever board is showing */}
       {meId && mine && board !== "attendance" && (
         <div
           key={`card-${data.month}-${board}`}
-          className="rise-in flex items-center gap-3 rounded-xl bg-brand/40 px-4 py-3 text-brand-foreground"
+          className="rise-in flex items-center gap-3 rounded-2xl bg-brand px-4 py-3 text-brand-foreground"
         >
           <div className="min-w-16 text-center">
             <p className="text-2xl font-bold leading-none tabular-nums">
@@ -120,20 +127,14 @@ export function Leaderboard({
         </div>
       )}
 
-      <Tabs value={board} onValueChange={(v) => setBoard(v as Board)}>
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="attendance">Attendance</TabsTrigger>
-          <TabsTrigger value="players">Top players</TabsTrigger>
-          <TabsTrigger value="teams">Top teams</TabsTrigger>
-        </TabsList>
-      </Tabs>
-
       {board === "attendance" ? (
         <AttendanceBoard key={data.month} month={data.month} meId={meId} />
       ) : ranked.length === 0 ? (
-        <div className="rounded-xl border bg-white px-4 py-10 text-center">
-          <p className="font-semibold">No rankings yet</p>
-        </div>
+        <EmptyState icon={Trophy} title="No rankings yet">
+          {inProgress
+            ? "Rankings start once this month's first match is recorded and confirmed. Record one from a live session."
+            : "No matches were recorded this month."}
+        </EmptyState>
       ) : (
         // Keyed so switching month or board replays the entrance
         <div key={`${data.month}-${board}`} className="space-y-3">
@@ -154,8 +155,9 @@ export function Leaderboard({
           />
           <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
             <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-sm bg-brand-foreground/70" /> win
-              <span className="ml-1 h-2 w-2 rounded-sm bg-gray-200" /> loss · newest on the right
+              <span className="h-2 w-2 rounded-full bg-brand-strong" /> win
+              <span className="ml-1 h-2 w-2 rounded-full bg-border-strong/40" /> loss · newest on
+              the right
             </span>
             <span className="inline-flex items-center gap-1">
               <Flame className="h-3 w-3 text-warning" /> wins in a row
@@ -223,7 +225,7 @@ function Podium({
             >
               <div className="relative">
                 {place === 1 && (
-                  <Crown className="absolute -top-5 left-1/2 h-5 w-5 -translate-x-1/2 text-brand-foreground" />
+                  <Crown className="absolute -top-5 left-1/2 h-5 w-5 -translate-x-1/2 text-brand-strong" />
                 )}
                 <AvatarStack
                   people={meFirst(s.people)}
@@ -233,7 +235,7 @@ function Podium({
               <p
                 className={cn(
                   "w-full truncate text-center text-xs font-semibold",
-                  isMine(s) && "text-brand-foreground",
+                  isMine(s) && "text-brand-strong",
                 )}
               >
                 {names(s)}
@@ -242,11 +244,13 @@ function Podium({
                 className={cn(
                   "flex w-full flex-col items-center justify-start rounded-t-lg pt-2",
                   height,
-                  place === 1 ? "bg-brand" : "bg-brand/40",
+                  place === 1
+                    ? "bg-brand text-brand-foreground"
+                    : "bg-brand-soft text-brand-strong",
                 )}
               >
-                <span className="text-lg font-bold text-brand-foreground">{place}</span>
-                <span className="text-[11px] tabular-nums text-brand-foreground/80">
+                <span className="text-lg font-bold">{place}</span>
+                <span className="text-[11px] tabular-nums opacity-80">
                   {board === "players" ? `${s.points} pts` : `${s.wins} wins`}
                 </span>
               </div>
@@ -257,7 +261,7 @@ function Podium({
         )}
       </div>
       {final && first && (
-        <p className="text-center text-xs font-medium text-brand-foreground">
+        <p className="text-center text-xs font-medium text-brand-strong">
           🏆 {names(first)} {plural ? "were" : "was"} {plural ? "champions" : "champion"} this month
         </p>
       )}
@@ -281,13 +285,8 @@ function StandingsTable({
   const cols = "grid grid-cols-[1.5rem_1fr_2.25rem_1.75rem_1.75rem_4.25rem] items-center gap-x-1.5";
   const { data: badges } = useQuery(badgeChipsQueryOptions());
   return (
-    <div className="overflow-hidden rounded-xl border bg-white">
-      <div
-        className={cn(
-          cols,
-          "border-b bg-gray-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground",
-        )}
-      >
+    <div className="overflow-hidden rounded-2xl border bg-card">
+      <div className={cn(cols, "border-b px-3 py-2.5 text-xs font-medium text-muted-foreground")}>
         <span>#</span>
         <span>{board === "players" ? "Player" : "Team"}</span>
         <span className="text-right">{board === "players" ? "Pts" : "%"}</span>
@@ -301,16 +300,16 @@ function StandingsTable({
           className={cn(
             cols,
             "rise-in border-b px-3 py-2 text-sm last:border-b-0",
-            i === myIndex && "bg-brand/25",
+            i === myIndex && "bg-brand-soft",
             // A line under the podium places
-            i === 2 && "border-b-brand-foreground/30",
+            i === 2 && "border-b-brand-strong/30",
           )}
           style={stagger(i + 3)}
         >
           <span
             className={cn(
               "font-semibold tabular-nums",
-              i < 3 ? "text-brand-foreground" : "text-muted-foreground",
+              i < 3 ? "text-brand-strong" : "text-muted-foreground",
             )}
           >
             {i + 1}
@@ -349,10 +348,7 @@ function StandingsTable({
             {s.wins}
           </span>
           <span className="text-right text-muted-foreground tabular-nums">{s.losses}</span>
-          <span
-            className="flex justify-end gap-0.5"
-            aria-label={`Last results: ${s.form.slice(-5)}`}
-          >
+          <span className="flex justify-end gap-1" aria-label={`Last results: ${s.form.slice(-5)}`}>
             {s.form
               .slice(-5)
               .split("")
@@ -360,8 +356,8 @@ function StandingsTable({
                 <span
                   key={j}
                   className={cn(
-                    "h-2.5 w-2.5 rounded-sm",
-                    r === "W" ? "bg-brand-foreground/70" : "bg-gray-200",
+                    "h-2 w-2 rounded-full",
+                    r === "W" ? "bg-brand-strong" : "bg-border-strong/40",
                   )}
                 />
               ))}

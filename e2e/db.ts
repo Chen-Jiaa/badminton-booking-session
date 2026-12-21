@@ -66,3 +66,13 @@ export function testDb() {
   const client = postgres(TEST_DATABASE_URL, { max: 1, onnotice: () => {} });
   return { db: drizzle(client, { schema }), close: () => client.end() };
 }
+
+/** Runs one change or lookup on the test database. */
+export async function withDb<T>(run: (db: ReturnType<typeof testDb>["db"]) => Promise<T>) {
+  const { db, close } = testDb();
+  try {
+    return await run(db);
+  } finally {
+    await close();
+  }
+}

@@ -12,7 +12,7 @@ async function requestTopUp(page: Page, amount: number) {
 
 /** The request card on the admin's pending list for `name`. */
 function pendingCard(admin: Page, name: string) {
-  return admin.locator("div.bg-card", { hasText: name }).filter({ hasText: "Top-up" });
+  return admin.locator("article", { hasText: name }).filter({ hasText: "Top-up" });
 }
 
 test("top-up request shows as pending without changing the balance", async ({ loginAs }) => {
@@ -29,13 +29,13 @@ test("admin approves a top-up and the player's balance goes up", async ({ loginA
   await requestTopUp(player, 100);
 
   const admin = await loginAs("admin");
-  await admin.goto("/admin/topups");
-  await expect(admin.getByText("1 awaiting review")).toBeVisible();
+  await admin.goto("/admin/money");
+  await expect(admin.getByRole("button", { name: "To review 1" })).toBeVisible();
   const card = pendingCard(admin, "Pat Player");
   await expect(card).toContainText("RM 100.00");
-  await card.getByRole("button", { name: "Confirm" }).click();
-  await expect(admin.getByText("Top-up confirmed")).toBeVisible();
-  await expect(admin.getByText("No pending requests")).toBeVisible();
+  await card.getByRole("button", { name: "Approve" }).click();
+  await expect(admin.getByText("Pat Player's top-up approved")).toBeVisible();
+  await expect(admin.getByText("Nothing to review")).toBeVisible();
 
   await expectBalance(player, START_BALANCE + 100);
   await expect(player.getByText("Top Up Success")).toBeVisible();
@@ -47,7 +47,7 @@ test("admin rejects a top-up with a reason the player can see", async ({ loginAs
   await requestTopUp(player, 50);
 
   const admin = await loginAs("admin");
-  await admin.goto("/admin/topups");
+  await admin.goto("/admin/money");
   await pendingCard(admin, "Pat Player").getByRole("button", { name: "Reject" }).click();
   const dialog = admin.getByRole("dialog", { name: "Reject Top-Up" });
   await dialog.getByPlaceholder("Reason for rejection").fill("No transfer received");

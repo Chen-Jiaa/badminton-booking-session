@@ -11,9 +11,7 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <div className="mx-auto mb-2 h-12 w-12 rounded-full bg-background flex items-center justify-center">
-            <span className="text-xl">🏸</span>
-          </div>
+          <img src="/icons/app-icon.svg" alt="" className="mx-auto mb-2 h-14 w-14 rounded-2xl" />
           <DialogTitle className="text-center">Sign in to RSVP</DialogTitle>
         </DialogHeader>
         <LoginButtons />

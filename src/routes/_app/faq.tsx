@@ -11,7 +11,7 @@ function FaqPage() {
   const { q } = Route.useSearch();
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Help &amp; FAQ</h1>
+      <h1 className="text-xl font-bold">Help &amp; FAQ</h1>
       <FaqList open={q} />
     </div>
   );

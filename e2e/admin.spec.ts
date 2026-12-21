@@ -76,6 +76,25 @@ test("finalizing a session charges each player their share", async ({ loginAs })
   await expect(player.getByText("Session Fee", { exact: true })).toBeVisible();
 });
 
+test("host can round the charge instead of the exact share", async ({ loginAs }) => {
+  const admin = await loginAs("admin");
+  await admin.goto(`/sessions/${SEED_SESSIONS.finished}`);
+
+  // 2 courts × RM 40 + RM 13 shuttles = RM 93, 4 ways = RM 23.25 → rounded up to RM 24
+  await admin.getByLabel("Shuttles Used").fill("3");
+  await admin.getByLabel("Total Shuttle Cost (RM)").fill("13");
+  await admin.getByRole("button", { name: "Round up to RM 24.00" }).click();
+  await expect(admin.getByText("Club collects extra")).toBeVisible();
+  await admin.getByRole("button", { name: "Finalize Session & Deduct from Balances" }).click();
+
+  const confirm = admin.getByRole("dialog", { name: "Charge 4 players RM 24.00 each?" });
+  await confirm.getByRole("button", { name: "Charge RM 24.00 each" }).click();
+  await expect(admin.getByText("Session finalized and costs deducted")).toBeVisible();
+
+  const player = await loginAs("player");
+  await expectBalance(player, START_BALANCE - (24 - DEPOSIT));
+});
+
 test("admin session actions live behind the ⋯ menu", async ({ loginAs }) => {
   const admin = await loginAs("admin");
   await admin.goto(`/admin/sessions/${SEED_SESSIONS.upcoming}`);

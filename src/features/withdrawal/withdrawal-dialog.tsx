@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { ArrowDownCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   createWithdrawalFn,
@@ -154,7 +154,6 @@ export function WithdrawalDialog({ balance, className }: WithdrawalDialogProps) 
     >
       <DialogTrigger asChild>
         <Button size="sm" variant="outline" disabled={balance <= 0} className={className}>
-          <ArrowDownCircle className="h-4 w-4 mr-1" />
           Withdraw
         </Button>
       </DialogTrigger>

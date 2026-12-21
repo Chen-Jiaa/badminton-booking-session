@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,10 +19,13 @@ export function ToggleHostButton({
   userId,
   memberName,
   isHost,
+  trigger,
 }: {
   userId: string;
   memberName: string;
   isHost: boolean;
+  /** Defaults to a small outline button. */
+  trigger?: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -52,9 +55,11 @@ export function ToggleHostButton({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          {isHost ? "Remove host" : "Make host"}
-        </Button>
+        {trigger ?? (
+          <Button variant="outline" size="sm">
+            {isHost ? "Remove host" : "Make host"}
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

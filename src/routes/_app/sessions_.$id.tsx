@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Lock, ChevronLeft, MessageCircle } from "lucide-react";
 import { whatsAppLink } from "@/lib/phone";
 import { RsvpButtons } from "@/features/sessions/rsvp-buttons";
-import { cn, formatCurrency, CLUB_TIME_ZONE } from "@/lib/utils";
+import { cn, formatClock, formatCurrency, CLUB_TIME_ZONE } from "@/lib/utils";
 import { courtsQueryOptions } from "@/features/admin/server";
 import { EditSessionToggle } from "@/features/admin/edit-session-toggle";
 import { SessionActionsMenu } from "@/features/admin/session-actions-menu";
@@ -27,22 +27,11 @@ import { isLateCancel, waitlistOrder } from "@/features/sessions/rules";
 import { GuestsSection } from "@/features/sessions/guests-panel";
 import { HelpLink } from "@/features/faq/help-link";
 
+/** "Thursday, 20 November 2025" */
 function formatSessionDate(date: Date): string {
   const part = (options: Intl.DateTimeFormatOptions) =>
     date.toLocaleDateString("en", { timeZone: CLUB_TIME_ZONE, ...options });
-  return `${part({ day: "numeric" })} ${part({ month: "short" })} ${part({ year: "numeric" })}, ${part({ weekday: "long" })}`;
-}
-
-function formatTime(date: Date): string {
-  return date
-    .toLocaleTimeString("en", {
-      timeZone: CLUB_TIME_ZONE,
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    })
-    .replace(/\s/g, "")
-    .toUpperCase();
+  return `${part({ weekday: "long" })}, ${part({ day: "numeric" })} ${part({ month: "long" })} ${part({ year: "numeric" })}`;
 }
 
 export const Route = createFileRoute("/_app/sessions_/$id")({
@@ -192,7 +181,7 @@ function SessionDetailPage() {
                 href={hostWhatsApp}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-brand px-2 py-0.5 text-xs font-medium text-brand-foreground transition-colors hover:bg-brand/20"
+                className="inline-flex items-center gap-1 rounded-full border border-brand-strong/40 px-2 py-0.5 text-xs font-medium text-brand-strong transition-colors hover:bg-brand-soft"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 WhatsApp
@@ -209,14 +198,14 @@ function SessionDetailPage() {
 
         {/* Details */}
         <div className="py-4 border-b space-y-3">
-          <p className="text-xs font-bold text-brand-foreground uppercase tracking-widest">
+          <p className="text-xs font-bold text-brand-strong uppercase tracking-widest">
             Details of Game
           </p>
           <div className="space-y-2">
             <div>
               <p className="font-bold">{formatSessionDate(gameSession.startTime)}</p>
               <p className="text-sm text-muted-foreground">
-                {formatTime(gameSession.startTime)} - {formatTime(gameSession.endTime)}
+                {formatClock(gameSession.startTime)} - {formatClock(gameSession.endTime)}
               </p>
               {gameSession.courtNumbers && (
                 <p className="text-sm text-muted-foreground">Court: {gameSession.courtNumbers}</p>
@@ -268,7 +257,7 @@ function SessionDetailPage() {
               }
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 border border-brand text-brand-foreground rounded-md px-3 py-1.5 text-sm hover:bg-brand/20 transition-colors"
+              className="inline-flex items-center gap-1.5 border border-brand-strong/40 text-brand-strong rounded-full px-3 py-1.5 text-sm font-medium hover:bg-brand-soft transition-colors"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -470,7 +459,7 @@ function SessionDetailPage() {
       {showRsvp && (
         <div
           className="fixed left-0 right-0 z-10 pointer-events-none"
-          style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
+          style={{ bottom: "calc(var(--nav-clear) + 0.75rem)" }}
         >
           <div className="container mx-auto max-w-lg px-4 pointer-events-auto">
             <RsvpButtons
@@ -490,10 +479,10 @@ function SessionDetailPage() {
       {isLocked && (
         <div
           className="fixed left-0 right-0 z-10 pointer-events-none"
-          style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
+          style={{ bottom: "calc(var(--nav-clear) + 0.75rem)" }}
         >
           <div className="container mx-auto max-w-lg px-4 pointer-events-auto">
-            <div className="flex items-center justify-center gap-2 w-full h-11 rounded-md bg-brand text-brand-foreground text-sm font-medium">
+            <div className="flex items-center justify-center gap-2 w-full h-11 rounded-full border bg-muted text-muted-foreground text-sm font-semibold shadow-sm">
               <Lock className="h-4 w-4" />
               Game Locked
             </div>
@@ -504,10 +493,10 @@ function SessionDetailPage() {
       {!showRsvp && !isLocked && !hasStarted && pastDeadline && (
         <div
           className="fixed left-0 right-0 z-10 pointer-events-none"
-          style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
+          style={{ bottom: "calc(var(--nav-clear) + 0.75rem)" }}
         >
           <div className="container mx-auto max-w-lg px-4 pointer-events-auto">
-            <div className="flex items-center justify-center gap-2 w-full h-11 rounded-md bg-brand text-brand-foreground text-sm font-medium">
+            <div className="flex items-center justify-center gap-2 w-full h-11 rounded-full border bg-muted text-muted-foreground text-sm font-semibold shadow-sm">
               RSVP Deadline Passed
             </div>
           </div>

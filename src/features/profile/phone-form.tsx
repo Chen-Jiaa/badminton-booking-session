@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Loader2, MessageCircle, Pencil } from "lucide-react";
+import { Loader2, Pencil } from "lucide-react";
 import { updatePhoneFn } from "@/features/profile/server";
 
 /** Everyone's WhatsApp number, so admins can reach them (and players can reach hosts). Sits inside the profile header card. */
@@ -38,16 +38,15 @@ export function PhoneForm({ phone, isHost = false }: { phone: string | null; isH
 
   if (!editing) {
     return (
-      <div className="flex items-center gap-2 text-sm">
-        <MessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+      <div className="flex items-center text-sm">
         <span className={phone ? "truncate" : "truncate text-muted-foreground"}>
-          {phone ?? "Add WhatsApp number"}
+          {phone || "Add WhatsApp number"}
         </span>
         <Button
           variant="ghost"
           size="icon"
           aria-label="Edit WhatsApp number"
-          className="ml-auto h-8 w-8"
+          className="relative h-8 w-8 after:absolute after:-inset-1.5 after:content-['']"
           onClick={() => {
             setValue(phone ?? "");
             setEditing(true);

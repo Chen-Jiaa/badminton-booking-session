@@ -29,7 +29,7 @@ export function BadgeShelf() {
           <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {group}
           </h3>
-          <div className="grid grid-cols-4 gap-x-1 gap-y-4 rounded-xl border bg-white p-6">
+          <div className="grid grid-cols-4 gap-x-1 gap-y-4 rounded-2xl border bg-card p-6">
             {shown
               .filter((b) => b.group === group)
               .map((b) => {

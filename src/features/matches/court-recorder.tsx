@@ -127,22 +127,22 @@ export function CourtRecorder({
         onClick={() => point(side, 1)}
         className={cn(
           "relative flex flex-1 flex-col items-center justify-center gap-3 transition-colors duration-200",
-          live && "cursor-pointer active:bg-brand/40",
-          live && leader === side && "bg-brand/30",
+          live && "cursor-pointer active:bg-brand-soft",
+          live && leader === side && "bg-brand-soft",
         )}
       >
         {/* Centre and service lines */}
-        <span aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-brand-foreground/15" />
+        <span aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-brand-strong/15" />
         <span
           aria-hidden
           className={cn(
-            "absolute inset-x-0 h-px bg-brand-foreground/15",
+            "absolute inset-x-0 h-px bg-brand-strong/15",
             side === "B" ? "bottom-[22%]" : "top-[22%]",
           )}
         />
 
         {scoring && (
-          <div className="relative flex items-center gap-1 text-5xl font-bold text-brand-foreground">
+          <div className="relative flex items-center gap-1 text-5xl font-bold text-brand-strong">
             {live && typing === side ? (
               <input
                 autoFocus
@@ -169,7 +169,7 @@ export function CourtRecorder({
                 }}
                 onKeyDown={(e) => e.key === "Enter" && setTyping(null)}
                 onBlur={() => setTyping((t) => (t === side ? null : t))}
-                className="h-16 w-24 rounded-xl border-2 border-brand-foreground/40 bg-white text-center text-5xl font-bold tabular-nums text-brand-foreground caret-brand-foreground outline-none placeholder:text-brand-foreground/25"
+                className="h-16 w-24 rounded-xl border-2 border-brand-strong/40 bg-card text-center text-5xl font-bold tabular-nums text-brand-strong caret-brand-strong outline-none placeholder:text-brand-strong/25"
               />
             ) : (
               <button
@@ -180,7 +180,7 @@ export function CourtRecorder({
                   e.stopPropagation();
                   setTyping(side);
                 }}
-                className="flex h-16 min-w-24 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-brand-foreground/25 bg-white/60 px-2 tabular-nums transition-[border-color,scale] duration-150 hover:border-brand-foreground/50 active:scale-[0.97] disabled:border-transparent disabled:bg-transparent"
+                className="flex h-16 min-w-24 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-brand-strong/25 bg-card/60 px-2 tabular-nums transition-[border-color,scale] duration-150 hover:border-brand-strong/50 active:scale-[0.97] disabled:border-transparent disabled:bg-transparent"
               >
                 <TickNumber value={value} />
               </button>
@@ -212,10 +212,8 @@ export function CourtRecorder({
                 ) : (
                   <span
                     className={cn(
-                      "flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed bg-white/70 text-lg text-muted-foreground transition-colors",
-                      isTarget
-                        ? "border-brand-foreground text-brand-foreground"
-                        : "border-gray-300",
+                      "flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed bg-card/70 text-lg text-muted-foreground transition-colors",
+                      isTarget ? "border-brand-strong text-brand-strong" : "border-border-strong",
                     )}
                   >
                     +
@@ -238,7 +236,7 @@ export function CourtRecorder({
               point(side, -1);
             }}
             className={cn(
-              "absolute right-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-muted-foreground shadow-sm transition-[scale] active:scale-[0.94]",
+              "absolute right-2 flex h-8 w-8 items-center justify-center rounded-full bg-card/80 text-muted-foreground shadow-sm transition-[scale] active:scale-[0.94]",
               side === "B" ? "top-2" : "bottom-2",
             )}
           >
@@ -280,11 +278,11 @@ export function CourtRecorder({
         </div>
 
         {/* The court: opponents across the net, you on the near side */}
-        <div className="relative mx-auto flex aspect-[4/5] w-full max-w-xs flex-col overflow-hidden rounded-lg border-2 border-brand-foreground/30 bg-brand/15">
+        <div className="relative mx-auto flex aspect-[4/5] w-full max-w-xs flex-col overflow-hidden rounded-lg border-2 border-brand-strong/30 bg-brand-soft">
           {half("B", b)}
           <div aria-hidden className="relative h-0">
-            <div className="absolute inset-x-[-4px] top-1/2 h-1.5 -translate-y-1/2 bg-[repeating-linear-gradient(90deg,hsl(var(--brand-foreground)/0.55)_0_3px,transparent_3px_6px)]" />
-            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white px-2 text-[11px] font-bold tracking-widest text-brand-foreground">
+            <div className="absolute inset-x-[-4px] top-1/2 h-1.5 -translate-y-1/2 bg-[repeating-linear-gradient(90deg,color-mix(in_srgb,var(--brand-strong)_55%,transparent)_0_3px,transparent_3px_6px)]" />
+            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-card px-2 text-[11px] font-bold tracking-widest text-brand-strong">
               NET
             </span>
           </div>

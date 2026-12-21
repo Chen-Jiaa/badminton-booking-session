@@ -139,6 +139,11 @@ export const lockSessionSchema = z.object({
    * brought their own, which is real unrecorded spend owed back to them.
    */
   shuttleSupplierId: z.string().min(1).nullable().optional(),
+  /**
+   * What to charge each player instead of the worked-out share (e.g. rounded up
+   * to the nearest RM 1). Omitted = total ÷ confirmed players.
+   */
+  chargePerPlayer: z.number().min(0).max(10000).nullable().optional(),
 });
 
 export const addPlayerSchema = z.object({

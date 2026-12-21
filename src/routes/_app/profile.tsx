@@ -46,14 +46,14 @@ function ProfilePage() {
         <Card className="overflow-hidden py-0 gap-0">
           {finance && (
             <Link
-              to="/admin/finance"
+              to="/admin/money"
               className="block px-6 py-4 transition-colors [@media(hover:hover)]:hover:bg-muted/50"
             >
               <p className="text-sm text-muted-foreground">
                 {finance.trueSurplus < 0 ? "Shortfall" : "Surplus"}
               </p>
               <p
-                className={`text-3xl font-bold ${finance.trueSurplus < 0 ? "text-danger" : "text-success"}`}
+                className={`text-3xl font-bold tabular-nums ${finance.trueSurplus < 0 ? "text-danger" : ""}`}
               >
                 {formatCurrency(finance.trueSurplus)}
               </p>
@@ -61,7 +61,7 @@ function ProfilePage() {
           )}
           {pendingCount > 0 && (
             <AdminRow
-              to="/admin/topups"
+              to="/admin/money"
               label={`${pendingCount} transaction${pendingCount > 1 ? "s" : ""} to review`}
               dot
             />
@@ -73,7 +73,7 @@ function ProfilePage() {
               dot
             />
           )}
-          <AdminRow to="/admin/topups" label="Open console" />
+          <AdminRow to="/admin/today" label="Open admin" />
         </Card>
       )}
 
@@ -101,7 +101,7 @@ function AdminRow({ to, label, dot }: { to: string; label: string; dot?: boolean
       to={to}
       className="flex items-center gap-3 border-t px-6 py-3.5 text-sm font-medium transition-[background-color,transform] active:scale-[0.98] motion-reduce:active:scale-100 [@media(hover:hover)]:hover:bg-muted/50"
     >
-      {dot && <span className="h-2 w-2 rounded-full bg-danger" aria-hidden />}
+      {dot && <span className="h-2 w-2 rounded-full bg-brand-strong" aria-hidden />}
       <span className="flex-1">{label}</span>
       <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
     </Link>

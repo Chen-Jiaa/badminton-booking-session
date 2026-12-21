@@ -1,12 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQueryDeferred } from "@/hooks/use-suspense-query-deferred";
 import { sessionsQueryOptions } from "@/features/sessions/server";
-import { Card, CardContent } from "@/components/ui/card";
+import { CountBadge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { SessionCard } from "@/components/session-card";
 import { PendingMatchesBanner } from "@/features/matches/pending-banner";
-import { PhoneNudge } from "@/features/profile/phone-nudge";
-import { Plus } from "lucide-react";
+import { GetStartedCard } from "@/features/onboarding/get-started-card";
+import { NotificationsButton } from "@/features/profile/notifications-button";
+import { CalendarPlus, History, Plus } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_app/sessions")({
@@ -17,7 +19,7 @@ export const Route = createFileRoute("/_app/sessions")({
 function SessionsPage() {
   const { user } = Route.useRouteContext();
   const { data } = useSuspenseQueryDeferred(sessionsQueryOptions());
-  const { upcoming, past, live } = data;
+  const { upcoming, past, live, hasJoined } = data;
   const userId = user?.id;
   const isHostOrAdmin = user?.role === "HOST" || user?.role === "ADMIN";
   const now = new Date();
@@ -37,12 +39,12 @@ function SessionsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold">Sessions</h1>
         {isHostOrAdmin && (
-          <Link to="/sessions/new">
-            <Button size="sm">
+          <Button asChild size="sm">
+            <Link to="/sessions/new">
               <Plus className="h-4 w-4 mr-1" />
               New Session
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         )}
       </div>
 
@@ -51,7 +53,14 @@ function SessionsPage() {
         count={user?.pendingMatchesCount}
       />
 
-      <PhoneNudge hasPhone={user?.hasPhone} />
+      {user && (
+        <GetStartedCard
+          hasPhone={user.hasPhone}
+          hasMoney={parseFloat(user.balance) > 0 || hasJoined}
+          hasJoined={hasJoined}
+          nextSession={upcoming[0]}
+        />
+      )}
 
       <Tabs defaultValue="upcoming" className="w-full">
         <TabsList className="w-full">
@@ -61,11 +70,7 @@ function SessionsPage() {
           <TabsTrigger value="past" className="flex-1">
             <span className="relative inline-flex items-center gap-1.5">
               Past
-              {unfinalizedCount > 0 && (
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-danger text-[11px] font-bold text-white leading-none">
-                  {unfinalizedCount}
-                </span>
-              )}
+              <CountBadge count={unfinalizedCount} />
             </span>
           </TabsTrigger>
         </TabsList>
@@ -73,7 +78,7 @@ function SessionsPage() {
         <TabsContent value="upcoming" className="mt-4">
           {live.length > 0 && (
             <section className="mb-6 flex flex-col gap-4" aria-label="Happening now">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Happening now
               </h2>
               {live.map((s) => (
@@ -88,11 +93,14 @@ function SessionsPage() {
             </section>
           )}
           {upcoming.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
-                No upcoming sessions
-              </CardContent>
-            </Card>
+            <EmptyState
+              icon={CalendarPlus}
+              title="No upcoming sessions"
+              action={user && <NotificationsButton />}
+            >
+              New games show up here as soon as a host posts one.
+              {user && " Turn on notifications to hear first."}
+            </EmptyState>
           ) : (
             <div className="flex flex-col gap-4">
               {upcoming.map((s) => {
@@ -105,11 +113,9 @@ function SessionsPage() {
 
         <TabsContent value="past" className="mt-4">
           {past.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
-                No past sessions
-              </CardContent>
-            </Card>
+            <EmptyState icon={History} title="No past sessions">
+              Games move here once they&rsquo;re finalized.
+            </EmptyState>
           ) : (
             <div className="flex flex-col gap-4">
               {past.map((s) => {

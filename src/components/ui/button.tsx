@@ -4,30 +4,33 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex select-none items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-[color,background-color,border-color,scale] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex select-none items-center justify-center whitespace-nowrap rounded-full text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,scale] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        default:
+          "bg-primary text-primary-foreground hover:bg-primary/80 disabled:bg-muted disabled:text-muted-foreground",
+        destructive:
+          "bg-danger-fill text-destructive-foreground hover:bg-danger-fill/90 disabled:opacity-50",
+        outline:
+          "border border-border bg-card hover:bg-accent hover:text-accent-foreground disabled:opacity-50",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80 disabled:opacity-50",
         // Primary call to action: Join / Sign in
         brand:
-          "bg-brand text-brand-foreground hover:bg-brand/80 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
+          "bg-brand text-brand-foreground hover:bg-brand-soft disabled:bg-muted disabled:text-muted-foreground",
         // Already joined
-        joined:
-          "border border-brand-foreground/50 bg-brand/30 text-brand-foreground hover:bg-brand/40 disabled:opacity-100",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        joined: "bg-brand-strong text-on-brand-strong hover:bg-brand-strong/90",
+        ghost: "hover:bg-accent hover:text-accent-foreground disabled:opacity-50",
+        link: "text-brand-strong underline-offset-4 hover:underline",
       },
       size: {
         default: "h-10 px-4 py-2",
-        sm: "relative h-9 rounded-md px-3 after:absolute after:-inset-1 after:content-['']",
-        lg: "h-11 rounded-md px-8",
+        sm: "relative h-9 px-3.5 after:absolute after:-inset-1 after:content-['']",
+        lg: "h-11 px-8",
         icon: "h-10 w-10",
         // Full-width pill used for the Join / Sign in / Joined actions
-        cta: "h-11 w-full gap-2 rounded-full px-4 text-sm font-semibold",
+        cta: "h-11 w-full gap-2 px-4",
       },
     },
     defaultVariants: {

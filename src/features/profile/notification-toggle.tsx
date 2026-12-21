@@ -3,11 +3,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Bell, BellOff, Loader2 } from "lucide-react";
-import { pushSupported, subscribeToPush, unsubscribeFromPush } from "@/lib/push-client";
-import { savePushSubscriptionFn, clearPushSubscriptionFn } from "@/features/profile/server";
+import { useEnableNotifications } from "@/features/profile/use-notifications";
+import { pushSupported, unsubscribeFromPush } from "@/lib/push-client";
+import { clearPushSubscriptionFn } from "@/features/profile/server";
 
 export function NotificationToggle({ enabled }: { enabled: boolean }) {
-  const [loading, setLoading] = useState(false);
+  const { loading: enabling, enable } = useEnableNotifications();
+  const [disabling, setDisabling] = useState(false);
+  const loading = enabling || disabling;
   const [supported, setSupported] = useState(false);
   const queryClient = useQueryClient();
 
@@ -22,40 +25,27 @@ export function NotificationToggle({ enabled }: { enabled: boolean }) {
 
   if (!supported) return null;
 
-  async function enable() {
-    setLoading(true);
-    try {
-      const subscription = await subscribeToPush();
-      if (!subscription) {
-        toast.error("Notifications not enabled");
-        return;
-      }
-      await savePushSubscriptionFn({ data: { subscription } });
-      await queryClient.invalidateQueries({ queryKey: ["profile"] });
+  async function turnOn() {
+    if (await enable()) {
       toast.success("Notifications enabled", {
-        description:
-          "You'll get a push notification when your top-ups and withdrawals are approved or rejected.",
+        description: "You'll hear about new sessions, waitlist spots, top-ups and match scores.",
       });
-    } catch {
-      toast.error("Couldn't enable notifications");
-    } finally {
-      setLoading(false);
     }
   }
 
   async function disable() {
-    setLoading(true);
+    setDisabling(true);
     try {
       await unsubscribeFromPush();
       await clearPushSubscriptionFn();
       await queryClient.invalidateQueries({ queryKey: ["profile"] });
       toast.success("Notifications disabled", {
-        description: "Turn them back on to hear about your top-ups and withdrawals.",
+        description: "Turn them back on to hear about new sessions and your wallet.",
       });
     } catch {
       toast.error("Couldn't disable notifications");
     } finally {
-      setLoading(false);
+      setDisabling(false);
     }
   }
 
@@ -66,8 +56,8 @@ export function NotificationToggle({ enabled }: { enabled: boolean }) {
       aria-label={enabled ? "Turn off notifications" : "Turn on notifications"}
       aria-pressed={enabled}
       disabled={loading}
-      onClick={enabled ? disable : enable}
-      className={enabled ? "" : "text-muted-foreground"}
+      onClick={enabled ? disable : turnOn}
+      className={enabled ? "text-brand-strong" : "text-muted-foreground"}
     >
       {loading ? (
         <Loader2 className="h-5 w-5 animate-spin" />
