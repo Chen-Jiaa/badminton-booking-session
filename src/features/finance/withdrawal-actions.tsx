@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Check, X, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,25 +10,14 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useAdminRefresh } from "@/features/admin/use-admin-refresh";
 import { confirmWithdrawalFn, rejectWithdrawalFn } from "@/features/withdrawal/server";
 
 export function WithdrawalActions({ requestId }: { requestId: string }) {
   const [loading, setLoading] = useState(false);
   const [showRejectDialog, setShowRejectDialog] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
-  const queryClient = useQueryClient();
-
-  async function refresh() {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["admin", "withdrawals"] }),
-      queryClient.invalidateQueries({ queryKey: ["admin", "finance-summary"] }),
-      queryClient.invalidateQueries({ queryKey: ["admin", "cash-flow"] }),
-      queryClient.invalidateQueries({ queryKey: ["admin", "member-totals"] }),
-      queryClient.invalidateQueries({ queryKey: ["admin", "members"] }),
-      queryClient.invalidateQueries({ queryKey: ["current-user"] }),
-      queryClient.invalidateQueries({ queryKey: ["wallet"] }),
-    ]);
-  }
+  const refresh = useAdminRefresh();
 
   async function handleConfirm() {
     setLoading(true);
@@ -76,12 +64,7 @@ export function WithdrawalActions({ requestId }: { requestId: string }) {
     <>
       <div className="flex gap-2">
         <Button onClick={handleConfirm} disabled={loading} className="flex-1">
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Check className="h-4 w-4 mr-1" />
-          )}
-          Mark Paid
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Mark paid"}
         </Button>
         <Button
           variant="outline"
@@ -89,7 +72,6 @@ export function WithdrawalActions({ requestId }: { requestId: string }) {
           disabled={loading}
           className="flex-1"
         >
-          <X className="h-4 w-4 mr-1" />
           Reject
         </Button>
       </div>

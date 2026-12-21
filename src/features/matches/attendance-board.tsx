@@ -2,7 +2,8 @@
 // who turned up most, and who joins fastest after a session is posted.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Crown, Timer } from "lucide-react";
+import { CalendarCheck, Crown, Timer } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/utils";
 import { PersonAvatar, Segmented } from "./controls";
 import { BadgeChips } from "@/features/badges/badge-chips";
@@ -18,12 +19,9 @@ export function AttendanceBoard({ month, meId }: { month: string; meId: string |
   if (!data) return <div className="h-40 animate-pulse rounded-xl bg-muted" />;
   if (data.players.length === 0) {
     return (
-      <div className="rounded-xl border bg-white px-4 py-10 text-center">
-        <p className="font-semibold">No finalized sessions yet</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Attendance counts once a host finalizes a session.
-        </p>
-      </div>
+      <EmptyState icon={CalendarCheck} title="No finalized sessions yet">
+        Attendance counts once a host finalizes a session.
+      </EmptyState>
     );
   }
 
@@ -35,7 +33,7 @@ export function AttendanceBoard({ month, meId }: { month: string; meId: string |
   return (
     <div className="space-y-3">
       {mine && (
-        <div className="rise-in flex items-center gap-3 rounded-xl bg-brand/40 px-4 py-3 text-brand-foreground">
+        <div className="rise-in flex items-center gap-3 rounded-2xl bg-brand px-4 py-3 text-brand-foreground">
           <div className="min-w-16 text-center">
             <p className="text-2xl font-bold leading-none tabular-nums">#{myIndex + 1}</p>
             <p className="mt-1 text-[11px] font-medium">your rank</p>
@@ -69,13 +67,8 @@ export function AttendanceBoard({ month, meId }: { month: string; meId: string |
         ]}
       />
 
-      <div key={by} className="overflow-hidden rounded-xl border bg-white">
-        <div
-          className={cn(
-            cols,
-            "border-b bg-gray-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground",
-          )}
-        >
+      <div key={by} className="overflow-hidden rounded-2xl border bg-card">
+        <div className={cn(cols, "border-b px-3 py-2.5 text-xs font-medium text-muted-foreground")}>
           <span>#</span>
           <span>Player</span>
           <span className={cn("text-right", by === "attended" && "text-foreground")}>Played</span>
@@ -87,14 +80,14 @@ export function AttendanceBoard({ month, meId }: { month: string; meId: string |
             className={cn(
               cols,
               "rise-in border-b px-3 py-2 text-sm last:border-b-0",
-              i === myIndex && "bg-brand/25",
+              i === myIndex && "bg-brand-soft",
             )}
             style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}
           >
             <span
               className={cn(
                 "font-semibold tabular-nums",
-                i < 3 ? "text-brand-foreground" : "text-muted-foreground",
+                i < 3 ? "text-brand-strong" : "text-muted-foreground",
               )}
             >
               {i === 0 ? <Crown className="h-4 w-4" /> : i + 1}

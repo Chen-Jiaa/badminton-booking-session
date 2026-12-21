@@ -353,7 +353,13 @@ export const matchPlayers = pgTable(
 ).enableRLS();
 
 // RELATIONS
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ one, many }) => ({
+  /** Who pays for this person, when they're a guest. */
+  sponsor: one(users, {
+    fields: [users.sponsorId],
+    references: [users.id],
+    relationName: "guestSponsor",
+  }),
   ledgerEntries: many(ledger, { relationName: "userLedger" }),
   createdLedgers: many(ledger, { relationName: "ledgerCreator" }),
   topUpRequests: many(topUpRequests),

@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @plugin "tailwindcss-animate";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark mode follows the phone's own setting, no switch in the app */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 /* Join celebration: button settles with a confident spring pop */
 @keyframes join-pop {
@@ -246,6 +247,66 @@
   animation: flame-wobble 800ms ease-in-out both;
 }
 
+/* Floating glass bar (player and admin bottom nav) */
+.glass-bar {
+  background-color: var(--nav-glass);
+  border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(10px) saturate(190%) brightness(1.06);
+  backdrop-filter: blur(10px) saturate(190%) brightness(1.06);
+  box-shadow:
+    inset 0 1px 1px var(--glass-hi),
+    inset 0 -1px 1px var(--glass-lo),
+    inset 0 0 16px var(--glass-glow),
+    0 12px 32px rgba(0, 0, 0, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.08);
+}
+.glass-sheen {
+  background: linear-gradient(180deg, var(--glass-sheen), rgba(255, 255, 255, 0));
+}
+.glass-pill {
+  background: var(--glass-pill);
+  box-shadow:
+    inset 0 1px 1px var(--glass-hi),
+    inset 0 -1px 2px var(--glass-lo),
+    0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Onboarding: the bell swings from its top once alerts are really on; the clapper trails it */
+@keyframes bell-swing {
+  0% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  35% {
+    transform: rotate(-13deg);
+  }
+  55% {
+    transform: rotate(8deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+@keyframes bell-nudge {
+  50% {
+    transform: scale(1.12);
+  }
+}
+.bell-ring .bell-body,
+.bell-ring .bell-clapper {
+  transform-box: view-box;
+  transform-origin: 12px 2px;
+  animation: bell-swing 650ms cubic-bezier(0.37, 0, 0.63, 1) both;
+}
+.bell-ring .bell-clapper {
+  animation-delay: 40ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .join-pop {
     animation: none;
@@ -263,6 +324,14 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* A small nudge instead of the swing, so the confirmation still registers */
+  .bell-ring {
+    animation: bell-nudge 200ms ease-out both !important;
+  }
+  .bell-ring .bell-body,
+  .bell-ring .bell-clapper {
+    animation: none !important;
+  }
   .animate-spin {
     animation-duration: 1.5s !important;
     animation-iteration-count: infinite !important;
@@ -271,7 +340,7 @@
 
 @media (prefers-reduced-transparency: reduce) {
   header.sticky,
-  nav.fixed,
+  .glass-bar,
   [data-state] {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -279,107 +348,166 @@
   header.sticky {
     background-color: #000 !important;
   }
-  nav.fixed {
-    background-color: #fff !important;
+  .glass-bar {
+    background-color: var(--card) !important;
+    border-color: var(--border) !important;
   }
 }
 
-/* Map shadcn CSS variables to Tailwind v4 color/radius utilities */
+/* Map the CSS variables to Tailwind v4 color/radius utilities */
 @theme inline {
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-danger: hsl(var(--danger));
-  --color-danger-soft: hsl(var(--danger-soft));
-  --color-success: hsl(var(--success));
-  --color-success-soft: hsl(var(--success-soft));
-  --color-warning: hsl(var(--warning));
-  --color-warning-soft: hsl(var(--warning-soft));
-  --color-brand: hsl(var(--brand));
-  --color-brand-foreground: hsl(var(--brand-foreground));
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-fill: var(--danger-fill);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-strong: var(--brand-strong);
+  --color-on-brand-strong: var(--on-brand-strong);
+  --color-border-strong: var(--border-strong);
+  --color-border-chrome: var(--border-chrome);
+  --color-scrim: var(--scrim);
 
   --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
   --radius-sm: calc(var(--radius) - 4px);
 }
 
+/*
+ * Design tokens, light then dark. Colour rules: pink = the brand, or something that needs
+ * you; grey = normal; rose = failed, destructive or below zero; sage = just succeeded.
+ */
 @layer base {
   :root {
-    --brand: 316 100% 91%; /* #ffcff2 */
-    --brand-foreground: 316 60% 28%;
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 316 100% 91%;
-    --primary-foreground: 316 60% 28%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 0 0% 0%;
+    color-scheme: light;
     --radius: 0.5rem;
 
-    /* Status colors. Each is >= 4.5:1 on white and on gray-50, so they are safe
-       for text as well as fills under white text. */
-    --danger: 0 72% 51%;
-    --danger-soft: 0 86% 97%;
-    --success: 142 72% 29%;
-    --success-soft: 138 76% 97%;
-    --warning: 26 90% 37%;
-    --warning-soft: 48 100% 96%;
+    /* Page and surfaces */
+    --background: #f9fafb;
+    --foreground: #020817;
+    --card: #ffffff;
+    --card-foreground: #020817;
+    --popover: #ffffff;
+    --popover-foreground: #020817;
+    --secondary: #f1f5f9;
+    --secondary-foreground: #020817;
+    --muted: #f1f5f9;
+    --muted-foreground: #5b6678;
+    --accent: #f1f5f9;
+    --accent-foreground: #020817;
+    --border: #e2e8f0;
+    --input: #7c8698;
+    --border-strong: #7c8698;
+    --border-chrome: #000000;
+    --ring: #020817;
+    --scrim: rgba(0, 0, 0, 0.5);
+    /* Brand. `-foreground` is text ON the pink fill; `-strong` is pink text, icons and counts on the page. */
+    --primary: #ffcff2;
+    --primary-foreground: #721c5b;
+    --brand: #ffcff2;
+    --brand-foreground: #721c5b;
+    --brand-soft: #ffeefa;
+    --brand-strong: #721c5b;
+    --on-brand-strong: #ffffff;
+    /* Status. `--danger` is text, `--danger-fill` sits under white text. Warning is the brand pink: "needs you". */
+    --destructive: #be123c;
+    --destructive-foreground: #ffffff;
+    --danger: #be123c;
+    --danger-soft: #fff1f2;
+    --danger-fill: #be123c;
+    --success: #44705a;
+    --success-soft: #eef5f0;
+    --warning: #721c5b;
+    --warning-soft: #ffeefa;
+    /* Glass bottom bar */
+    --nav-glass: rgba(255, 255, 255, 0.3);
+    --glass-edge: rgba(255, 255, 255, 0.7);
+    --glass-hi: rgba(255, 255, 255, 0.95);
+    --glass-lo: rgba(255, 255, 255, 0.5);
+    --glass-glow: rgba(255, 255, 255, 0.35);
+    --glass-sheen: rgba(255, 255, 255, 0.5);
+    --glass-pill: linear-gradient(180deg, #ffeefa, #ffd8f3);
+    --nav-active-ink: #721c5b;
+
+    /* Bottom bar: height plus the gap under it, so pages can keep clear of it */
+    --nav-gap: max(1.5rem, calc(env(safe-area-inset-bottom) - 0.625rem));
+    --nav-clear: calc(4rem + var(--nav-gap));
   }
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 0 0% 0%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 0 0% 0%;
-    --danger: 0 91% 71%;
-    --danger-soft: 0 63% 15%;
-    --success: 142 69% 58%;
-    --success-soft: 145 50% 12%;
-    --warning: 38 92% 60%;
-    --warning-soft: 35 60% 12%;
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces */
+      --background: #0c0b0e;
+      --foreground: #e8e5ec;
+      --card: #201d26;
+      --card-foreground: #e8e5ec;
+      --popover: #201d26;
+      --popover-foreground: #e8e5ec;
+      --secondary: #2b2832;
+      --secondary-foreground: #e8e5ec;
+      --muted: #2b2832;
+      --muted-foreground: #a39fab;
+      --accent: #2b2832;
+      --accent-foreground: #e8e5ec;
+      --border: #3a3543;
+      --input: #7a7485;
+      --border-strong: #7a7485;
+      --border-chrome: #26232b;
+      --ring: #ffcff2;
+      --scrim: rgba(0, 0, 0, 0.7);
+      /* Brand. `-foreground` is text ON the pink fill; `-strong` is pink text, icons and counts on the page. */
+      --primary: #f5b8e4;
+      --primary-foreground: #4d1240;
+      --brand: #f5b8e4;
+      --brand-foreground: #4d1240;
+      --brand-soft: #33182c;
+      --brand-strong: #f5b8e4;
+      --on-brand-strong: #2a0a22;
+      /* Status. `--danger` is text, `--danger-fill` sits under white text. Warning is the brand pink: "needs you". */
+      --destructive: #fb7185;
+      --destructive-foreground: #ffffff;
+      --danger: #fb7185;
+      --danger-soft: #3b1520;
+      --danger-fill: #e11d48;
+      --success: #8fc3a5;
+      --success-soft: #17261d;
+      --warning: #f5b8e4;
+      --warning-soft: #33182c;
+      /* Glass bottom bar */
+      --nav-glass: rgba(40, 36, 46, 0.4);
+      --glass-edge: rgba(255, 255, 255, 0.16);
+      --glass-hi: rgba(255, 255, 255, 0.28);
+      --glass-lo: rgba(255, 255, 255, 0.06);
+      --glass-glow: rgba(255, 255, 255, 0.05);
+      --glass-sheen: rgba(255, 255, 255, 0.14);
+      --glass-pill: linear-gradient(180deg, rgba(245, 184, 228, 0.46), rgba(238, 159, 214, 0.36));
+      --nav-active-ink: #ffffff;
+    }
   }
 }
 

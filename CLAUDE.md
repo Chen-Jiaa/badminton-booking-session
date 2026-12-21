@@ -4,8 +4,7 @@ Mobile-first PWA for a Malaysian badminton club: players RSVP to sessions, pay f
 a wallet (RM), record matches and climb a monthly leaderboard. Hosts/admins run
 sessions and finances.
 
-> README.md is out of date (it describes an older Next.js/NextAuth version). Trust this
-> file and the code.
+> README.md is out of date (older Next.js version). Trust this file and the code.
 
 ## Stack
 
@@ -14,15 +13,16 @@ sessions and finances.
 - Drizzle ORM on Supabase Postgres (`src/db/schema.ts`); Supabase Auth (JWT verified in
   `src/middleware/auth.ts`); Web Push via `web-push` (`src/lib/push.ts`)
 - Tailwind v4 + shadcn/ui (`src/components/ui`), `sonner` toasts, `lucide-react` icons
-- pnpm. `pnpm dev`, `pnpm lint` (oxlint), `pnpm format` (oxfmt). `tsc` has many
-  pre-existing errors, so check only the files you touched.
+- pnpm. `pnpm dev`, `pnpm lint` (oxlint). Format only your files (`pnpm exec oxfmt src e2e/*.ts`):
+  `pnpm format` rewrites `drizzle/` and docs too. `tsc` has many old errors, so check only your files.
 
 ## Layout
 
 - `src/features/<area>/server.ts`: server functions + `queryOptions` for that area
 - `src/features/<area>/*.tsx`: that area's UI
 - `src/routes/_app/*`: player-facing pages (bottom nav: Sessions · Leaderboard ·
-  Wallet, + Admin for admins). `src/routes/_console/*`: admin console.
+  Wallet, + Admin for admins). `src/routes/_console/*`: admin mode (Today · Sessions ·
+  Money · Members; sidebar on desktop). `/welcome`: first sign-in steps.
 - Roles: `PLAYER`, `HOST` (runs own sessions), `ADMIN` (everything)
 - **Look up files in `docs/map.md`** (every page, server function and shared helper)
   before grepping. Env vars: `docs/env.md`.
@@ -32,12 +32,23 @@ sessions and finances.
 - Mutations return `Result<T>` (`src/lib/guards.ts`): `SUCCESS | AUTH_ERROR |
 FORBIDDEN | NOT_FOUND | BUSINESS_ERROR{code}`; the UI shows `code` in a toast.
 - Validate inputs with zod schemas in `src/lib/validations.ts`.
+- Loaders must wait for (`ensureQueryData`) any data the page shows on first paint. A
+  fire-and-forget `prefetchQuery` lets the server render it empty: hydration errors.
+  It also holds the server's page open until it finishes, so don't prefetch in layouts what
+  only some pages show. Layouts use `ensureQueryData`, which waits only when nothing is cached.
+- Optimistic `setQueryData` spreads the old cache (`{ ...prev, upcoming }`): dropping a
+  field (the sessions list's `live`) crashed the page on Join.
 - **Server-only code must not leak into the browser bundle.** Server-function bodies
   are stripped from the client, but plain helpers in the same file are not. Keep
   helpers that touch `db`, `web-push` etc. in separate modules imported only inside
   handlers (e.g. `src/lib/guards.ts`, `src/features/matches/queries.ts`).
 - Times are stored as UTC in `timestamp` columns; the club runs on Malaysia time (UTC+8).
 - Design: soft pink brand (`#ffcff2`, magenta foreground), black header, Inter only.
+  Colours are tokens in `globals.css` and dark mode follows the phone, so never hard-code
+  `bg-white`/`gray-*`. Pink = brand or "needs you"; grey = normal (paid, open, full);
+  money is ink with + or −; rose = failed, destructive or below zero; green only in the
+  moment something succeeds. Card grids need `grid-cols-[minmax(0,1fr)]`, or one long name
+  widens the page on a phone.
   Keep it restrained: a bolder hot-pink / display-font pass was rejected. Animations
   live in `src/styles/globals.css` and must respect `prefers-reduced-motion`.
 
@@ -58,11 +69,8 @@ FORBIDDEN | NOT_FOUND | BUSINESS_ERROR{code}`; the UI shows `code` in a toast.
   `badminton_test` DB (Homebrew Postgres, `TEST_DATABASE_URL` to override) from
   `schema.ts` via `drizzle-kit push`, seeds it (`e2e/seed.ts`), and starts its own dev
   server on :3100 with `DATABASE_URL` pointed there. `pnpm test:db:reset` does just the DB.
-- Every test starts from a fresh seed (tables truncated and re-seeded before each test),
-  so tests can change data freely. `e2e/seed.ts` documents the seeded users
-  (`SEED_USERS`), sessions (`SEED_SESSIONS`: upcoming, full, late, finished, live) and
-  balances; tests import those constants rather than hard-coding them. Seeded ids stay
-  alphanumeric: the session route strips anything after a `-` as pasted-link junk.
+- Every test starts from a fresh seed, so tests can change data freely. Import the seeded
+  users, sessions and balances from `e2e/seed.ts` (it documents them); don't hard-code them.
 - Sign in with the `loginAs(user)` fixture (`e2e/fixtures.ts`): it mints an HS256 token
   that `verifyAccessToken` accepts only when `E2E_AUTH_SECRET` is set and `NODE_ENV` isn't
   production. Never set that variable anywhere real. Calling it again opens a separate
@@ -76,10 +84,7 @@ Use the `preview` skill: `pnpm dev:test` (test DB on :3200, background) then
 on other ports or write throwaway Playwright scripts to look at a page. Plain `pnpm dev`
 talks to the **live** DB, and you can't sign in to it from a script.
 
-To click around by hand: `pnpm dev:local` (own DB `badminton_dev`, kept between runs, :3201+;
-`--reset` reseeds, `--host` for a phone). Open `/api/dev-login`: it lists
-the DB's people, and picking one sets the test token cookie (7 days). It 404s unless
-`E2E_AUTH_SECRET` is set and `NODE_ENV` isn't production, so only `dev:test` / `dev:local` have it.
+To click around by hand: `pnpm dev:local` and `/api/dev-login` (see `docs/env.md` → Local dev server).
 
 ## Working across sessions
 
@@ -108,18 +113,18 @@ Keep this file under ~120 lines; move detail into `docs/`. Commit doc edits with
 - Run local tools via pnpm (`pnpm exec tsx`, `pnpm exec playwright`); none are global.
   Missing browser → `pnpm exec playwright install chromium`.
 - `pnpm test:e2e` rebuilds `badminton_test`, which another workspace's `dev:test` server (:3200) may be using. Use your own throwaway DB: first `TEST_DATABASE_URL=postgres://localhost:5432/badminton_test_<name> pnpm test:db:reset` (creates it; without it the web server 500s and you get a 120s timeout), then run the tests with the same variable. A first run can also time out while Vite warms up; rerun.
-- Guests (`users.isGuest`) must be excluded from member lists, and ledger totals per player key on `guestId ?? userId`. See `docs/sessions.md`.
 - `psql` is `/opt/homebrew/opt/postgresql@14/bin/psql`, which may not be on PATH.
-- `package.json` overrides `nitro>srvx` to 0.11: srvx 0.8 (Nitro 3.0.0) aborts requests
-  once the body is read, so server-function POSTs 500'd in `vite dev`. Drop it when Nitro bumps.
+- `package.json` overrides `nitro>srvx` to 0.11 (0.8 broke server-function POSTs in `vite dev`).
+  Drop it when Nitro bumps.
 - The dev log's `import-protection` warning about `src/middleware/auth.ts` is known and
   harmless (see the comment there). Don't chase it.
-
 - Auth: `sessionMiddleware` caches the session lookup per request (WeakMap on the `Request`), so
   one SSR page load does at most 1 Supabase refresh. Don't call `getCookie` for the token elsewhere.
-- Timing the app: `.context/perf/` (`serve.sh`, `bench.ts`) runs a prod build with a 200 ms-delayed
-  local DB and a fake Supabase refresh endpoint. Build it with `NODE_ENV=test pnpm build`, since a
-  normal build inlines production and disables the test-token sign-in.
+- Production build locally: `NODE_ENV=test pnpm build` (a normal build disables the test sign-in),
+  then `node .output/server/index.mjs` with `DATABASE_URL` set to a local DB. Never `pnpm start`:
+  it loads `.env`, the live DB. Timing: `.context/perf/` (`serve.sh`, `bench.ts`).
+- `vite dev` swaps every 404 for a plain "Cannot GET" page. Test the 404 screen by navigating
+  inside the app or on a production build.
 
 ## Feature docs (rules + decision logs)
 

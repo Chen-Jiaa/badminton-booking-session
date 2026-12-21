@@ -58,7 +58,7 @@ export async function sendNewTopUpRequestNotification(
     tokens,
     "New Top-up Request",
     `${playerName} requested a top-up of RM ${amount}.`,
-    { type: "TOPUP_REQUESTED", link: "/admin/topups" },
+    { type: "TOPUP_REQUESTED", link: "/admin/money" },
   );
 }
 
@@ -71,7 +71,7 @@ export async function sendNewWithdrawalRequestNotification(
     tokens,
     "New Withdrawal Request",
     `${playerName} requested a withdrawal of RM ${amount}.`,
-    { type: "WITHDRAWAL_REQUESTED", link: "/admin/topups" },
+    { type: "WITHDRAWAL_REQUESTED", link: "/admin/money" },
   );
 }
 

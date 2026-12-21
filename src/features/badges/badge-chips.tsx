@@ -7,10 +7,7 @@ import { badgeById, type BadgeCount } from "./catalog";
 export function BadgeChip({ id, count }: BadgeCount) {
   const b = badgeById(id);
   return (
-    <span
-      className="inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pl-0.5 pr-1.5 text-[11px] font-semibold leading-none"
-      style={{ background: `hsl(${b.hue} 90% 94%)`, color: `hsl(${b.hue} 55% 26%)` }}
-    >
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary py-0.5 pl-0.5 pr-1.5 text-[11px] font-medium leading-none text-muted-foreground">
       <BadgeArt b={b} size={20} plate={false} />
       {b.name}
       {!b.oneOff && <span className="tabular-nums opacity-70">{count}</span>}

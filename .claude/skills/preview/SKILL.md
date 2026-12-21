@@ -65,7 +65,7 @@ pnpm -s shot <path>... [--as <user>] [--full] [--desktop] [--hires] [--reseed] [
 | Finished, not finalized                           | `/sessions/e2efinished`                                             | admin                            |
 | Live, has matches                                 | `/sessions/e2elive`                                                 | player                           |
 | Leaderboard / Wallet (top-up, withdraw) / Profile | `/leaderboard` `/wallet` `/profile`                                 | player                           |
-| Admin console                                     | `/admin/sessions` `/admin/finance` `/admin/members` `/admin/topups` | admin                            |
+| Admin console                                     | `/admin/today` `/admin/sessions` `/admin/money` `/admin/members` | admin                            |
 
 Admin pages live under `/admin/...`; `/admin` itself is a 404.
 

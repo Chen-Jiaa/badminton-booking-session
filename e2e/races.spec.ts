@@ -82,10 +82,10 @@ test("confirming a top-up three times at once credits it once", async ({ loginAs
   await close();
 
   const admin = await loginAs("admin");
-  await admin.goto("/admin/topups");
+  await admin.goto("/admin/money");
   await fireInParallel(
     admin,
-    () => admin.getByRole("button", { name: "Confirm" }).click(),
+    () => admin.getByRole("button", { name: "Approve" }).click(),
     (body) => Array(3).fill(body),
   );
 

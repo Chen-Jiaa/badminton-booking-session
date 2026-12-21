@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { queryOptions } from "@tanstack/react-query";
 import { createClient } from "@supabase/supabase-js";
 import { db } from "@/db";
-import { users, topUpRequests, withdrawalRequests, attendances } from "@/db/schema";
-import { eq, count } from "drizzle-orm";
+import { users, topUpRequests, withdrawalRequests, attendances, sessions } from "@/db/schema";
+import { and, count, eq, lt } from "drizzle-orm";
 import { countMatchesWaitingOn } from "@/features/matches/queries";
 import { sessionMiddleware, setAuthCookies } from "@/middleware/auth";
 import { isCustomAvatar } from "@/features/profile/avatar";
@@ -35,6 +35,7 @@ export const createSessionFn = createServerFn({ method: "POST" })
       where: eq(users.id, supabaseUser.id),
     });
 
+    const isNewUser = !dbUser;
     if (!dbUser) {
       const [newUser] = await db
         .insert(users)
@@ -61,7 +62,8 @@ export const createSessionFn = createServerFn({ method: "POST" })
 
     await setAuthCookies(session.access_token, session.refresh_token);
 
-    return { success: true };
+    // New members get the first-sign-in screens
+    return { success: true, isNewUser };
   });
 
 export const signOutFn = createServerFn({ method: "POST" }).handler(async () => {
@@ -87,24 +89,38 @@ export const fetchCurrentUserFn = createServerFn({ method: "GET" })
     let pendingTopupsCount = 0;
     let pendingWithdrawalsCount = 0;
     let pendingLateCancelsCount = 0;
+    let unfinalizedCount = 0;
+    let belowZeroCount = 0;
     if (dbUser?.role === "ADMIN") {
-      const [topupResult, withdrawalResult, lateCancelResult] = await Promise.all([
-        db
-          .select({ count: count() })
-          .from(topUpRequests)
-          .where(eq(topUpRequests.status, "PENDING")),
-        db
-          .select({ count: count() })
-          .from(withdrawalRequests)
-          .where(eq(withdrawalRequests.status, "PENDING")),
-        db
-          .select({ count: count() })
-          .from(attendances)
-          .where(eq(attendances.lateCancelStatus, "PENDING")),
-      ]);
+      const [topupResult, withdrawalResult, lateCancelResult, unfinalizedResult, belowZeroResult] =
+        await Promise.all([
+          db
+            .select({ count: count() })
+            .from(topUpRequests)
+            .where(and(eq(topUpRequests.status, "PENDING"), eq(topUpRequests.isDeleted, false))),
+          db
+            .select({ count: count() })
+            .from(withdrawalRequests)
+            .where(eq(withdrawalRequests.status, "PENDING")),
+          db
+            .select({ count: count() })
+            .from(attendances)
+            // A request from someone who has since left isn't waiting on anyone
+            .where(and(eq(attendances.status, "YES"), eq(attendances.lateCancelStatus, "PENDING"))),
+          db
+            .select({ count: count() })
+            .from(sessions)
+            .where(and(eq(sessions.status, "OPEN"), lt(sessions.endTime, new Date()))),
+          db
+            .select({ count: count() })
+            .from(users)
+            .where(and(eq(users.isGuest, false), lt(users.balance, "0"))),
+        ]);
       pendingTopupsCount = topupResult[0]?.count ?? 0;
       pendingWithdrawalsCount = withdrawalResult[0]?.count ?? 0;
       pendingLateCancelsCount = lateCancelResult[0]?.count ?? 0;
+      unfinalizedCount = unfinalizedResult[0]?.count ?? 0;
+      belowZeroCount = belowZeroResult[0]?.count ?? 0;
     }
 
     return {
@@ -117,6 +133,15 @@ export const fetchCurrentUserFn = createServerFn({ method: "GET" })
       pendingTopupsCount,
       pendingWithdrawalsCount,
       pendingLateCancelsCount,
+      unfinalizedCount,
+      belowZeroCount,
+      // Everything admin mode wants an admin to deal with: the number on the Admin tab
+      adminTodoCount:
+        pendingTopupsCount +
+        pendingWithdrawalsCount +
+        pendingLateCancelsCount +
+        unfinalizedCount +
+        belowZeroCount,
       // Matches this player still has to accept or confirm, and a session to jump to
       pendingMatchesCount: pendingMatches.count,
       pendingMatchSessionId: pendingMatches.sessionId,

@@ -84,7 +84,6 @@ function AdminSessionDetailPage() {
       {!isLocked && (
         <LateCancelRequests
           sessionId={id}
-          maxPlayers={gameSession.maxPlayers}
           deposit={parseFloat(gameSession.minBalance)}
           attendances={gameSession.attendances}
         />
@@ -166,14 +165,14 @@ function AdminSessionDetailPage() {
       )}
 
       {isLocked && (
-        <Card className="bg-brand border-brand">
+        <Card className="bg-brand-soft border-brand-strong/40">
           <CardContent className="pt-6">
             <div className="text-center">
-              <p className="text-brand-foreground font-medium">Session Locked</p>
-              <p className="text-2xl font-bold text-brand-foreground">
+              <p className="text-brand-strong font-medium">Session Locked</p>
+              <p className="text-2xl font-bold text-brand-strong">
                 {formatCurrency(gameSession.costPerPlayer || "0")}/person
               </p>
-              <p className="text-sm text-brand-foreground/70">
+              <p className="text-sm text-brand-strong/70">
                 Total: {formatCurrency(gameSession.totalCost || "0")} • {yesAttendees.length}{" "}
                 players
               </p>

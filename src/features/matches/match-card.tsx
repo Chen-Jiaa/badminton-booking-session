@@ -17,7 +17,7 @@ const STATUS: Record<MatchStatus | "EXPIRED", { label: string; className: string
   INVITED: { label: "Invite sent", className: "bg-warning-soft text-warning" },
   IN_PLAY: { label: "In play", className: "bg-brand text-brand-foreground" },
   AWAITING_CONFIRM: { label: "Awaiting confirmation", className: "bg-warning-soft text-warning" },
-  CONFIRMED: { label: "Confirmed", className: "bg-success-soft text-success" },
+  CONFIRMED: { label: "Confirmed", className: "bg-secondary text-muted-foreground" },
   DECLINED: { label: "Declined", className: "bg-muted text-muted-foreground" },
   EXPIRED: { label: "Expired", className: "bg-muted text-muted-foreground" },
 };
@@ -89,7 +89,7 @@ export function MatchCard({
   return (
     <div
       className={cn(
-        "relative rounded-xl border bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
+        "relative rounded-2xl border bg-card p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
         mine && "border-warning/40",
       )}
     >
@@ -124,7 +124,7 @@ export function MatchCard({
               {names(s)}
             </p>
             {sideWon && settled && !result && (
-              <Trophy className={cn("h-4 w-4 text-brand-foreground", celebrating && "join-pop")} />
+              <Trophy className={cn("h-4 w-4 text-brand-strong", celebrating && "join-pop")} />
             )}
             <span
               className={cn(
@@ -197,9 +197,9 @@ export function MatchCard({
             className={cn(
               "rounded border-[1.5px] px-1.5 py-px text-xs font-semibold uppercase tracking-[0.2em]",
               won
-                ? "border-brand-foreground text-brand-foreground"
-                : "border-gray-400 text-gray-400",
-              settled ? "bg-white/70" : "border-dashed opacity-50",
+                ? "border-brand-strong text-brand-strong"
+                : "border-border-strong text-muted-foreground",
+              settled ? "bg-card/70" : "border-dashed opacity-50",
               celebrating ? "stamp-land" : "-rotate-12",
             )}
           >

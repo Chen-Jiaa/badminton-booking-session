@@ -1,5 +1,6 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { ChevronLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { SessionForm } from "@/features/admin/session-form";
 import { courtsQueryOptions, sessionTemplateQueryOptions } from "@/features/admin/server";
@@ -29,7 +30,14 @@ function NewSessionPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">Create Session</h1>
+      <Link
+        to="/sessions"
+        className="-mb-1 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ChevronLeft className="h-4 w-4" />
+        Back
+      </Link>
+      <h1 className="text-xl font-bold">New Session</h1>
       <Card>
         <CardContent className="pt-6">
           <SessionForm

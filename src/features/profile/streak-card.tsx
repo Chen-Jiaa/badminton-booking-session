@@ -21,7 +21,7 @@ function StreakFlame({ weeks, active }: { weeks: number; active: boolean }) {
     <div
       className={cn(
         "relative -my-3 h-12 w-9 shrink-0",
-        active ? "text-brand-foreground" : "text-muted-foreground/50",
+        active ? "text-brand-strong" : "text-muted-foreground/50",
       )}
       onPointerEnter={() => setWobble(true)}
       onClick={() => setWobble(true)}
@@ -35,7 +35,7 @@ function StreakFlame({ weeks, active }: { weeks: number; active: boolean }) {
       >
         <path d={FLAME_PATH} />
       </svg>
-      <span className="absolute inset-x-0 top-[66%] -translate-y-1/2 text-center text-sm font-bold leading-none text-white">
+      <span className="absolute inset-x-0 top-[66%] -translate-y-1/2 text-center text-sm font-bold leading-none text-on-brand-strong">
         {weeks}
       </span>
     </div>
@@ -43,14 +43,14 @@ function StreakFlame({ weeks, active }: { weeks: number; active: boolean }) {
 }
 
 /**
- * The light purple strip fades towards the top. Each row's slice of the gradient is opaque
- * (mixed with white, the sheet's background) so neighbouring slices overlap without doubling up.
+ * The soft pink strip fades towards the top. Each row's slice of the gradient is opaque
+ * (mixed with the sheet's own background) so neighbouring slices overlap without doubling up.
  */
-const STRIP_COLOR = "hsl(316 35% 91%)";
+const STRIP_COLOR = "color-mix(in srgb, var(--brand-strong) 18%, var(--card))";
 const STRIP_TOP_STRENGTH = 15; // % of the full colour at the very top
 function stripGradient(from: number, to: number) {
   const at = (t: number) =>
-    `color-mix(in srgb, ${STRIP_COLOR} ${Math.round(STRIP_TOP_STRENGTH + (100 - STRIP_TOP_STRENGTH) * t)}%, white)`;
+    `color-mix(in srgb, ${STRIP_COLOR} ${Math.round(STRIP_TOP_STRENGTH + (100 - STRIP_TOP_STRENGTH) * t)}%, var(--card))`;
   return `linear-gradient(to bottom, ${at(from)}, ${at(to)})`;
 }
 
@@ -80,7 +80,8 @@ export function StreakNav() {
           <span
             className={cn(
               "flex items-center gap-0.5 rounded-full py-1 pl-1.5 pr-2.5 text-sm font-bold text-white transition-transform active:scale-95 motion-reduce:active:scale-100",
-              streak.doneThisWeek ? "bg-brand-foreground" : "bg-white/20",
+              // The header is black in both themes, so this pink is fixed
+              streak.doneThisWeek ? "bg-[#721c5b]" : "bg-white/20",
             )}
           >
             <svg
@@ -229,7 +230,7 @@ function WeekRow({
               className={cn(
                 "flex h-8 w-8 items-center justify-center rounded-full text-[13px]",
                 didPlay
-                  ? "bg-foreground text-white"
+                  ? "bg-foreground text-card"
                   : !c.inMonth
                     ? "text-muted-foreground/40"
                     : c.key > todayKey
@@ -259,7 +260,7 @@ function WeekRow({
             <StreakFlame weeks={flame.weeks} active={flame.active} />
           ) : weekDone ? (
             <span
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-foreground text-white"
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-strong text-on-brand-strong"
               aria-label="Week completed"
             >
               <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />

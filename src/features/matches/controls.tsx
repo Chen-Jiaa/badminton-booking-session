@@ -80,7 +80,7 @@ export function ScoreStepper({
           type="button"
           aria-label={`Decrease ${label}`}
           onClick={() => onChange(clampScore(value - 1))}
-          className="flex h-11 w-11 items-center justify-center rounded-full border bg-background transition-[scale,background-color] duration-150 hover:bg-accent active:scale-[0.94]"
+          className="flex h-11 w-11 items-center justify-center rounded-full border bg-card transition-[scale,background-color] duration-150 hover:bg-accent active:scale-[0.94]"
         >
           <Minus className="h-4 w-4" />
         </button>
@@ -119,7 +119,7 @@ export function ScoreStepper({
           type="button"
           aria-label={`Increase ${label}`}
           onClick={() => onChange(clampScore(value + 1))}
-          className="flex h-11 w-11 items-center justify-center rounded-full border bg-background transition-[scale,background-color] duration-150 hover:bg-accent active:scale-[0.94]"
+          className="flex h-11 w-11 items-center justify-center rounded-full border bg-card transition-[scale,background-color] duration-150 hover:bg-accent active:scale-[0.94]"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -146,7 +146,7 @@ export function Segmented<T extends string>({
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-1 left-1 rounded-sm bg-background shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+        className="pointer-events-none absolute inset-y-1 left-1 rounded-sm bg-card shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
         style={{
           width: `calc((100% - 0.5rem) / ${options.length})`,
           transform: `translateX(${index * 100}%)`,

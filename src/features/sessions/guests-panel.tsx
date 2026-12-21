@@ -300,13 +300,13 @@ function GuestsSheet({
                   confirmDelete === p.id ? (
                     <span
                       key={p.id}
-                      className="inline-flex h-9 items-center gap-1 rounded-full border border-destructive/40 bg-background pr-1 pl-3 text-sm"
+                      className="inline-flex h-9 items-center gap-1 rounded-full border border-destructive/40 bg-card pr-1 pl-3 text-sm"
                     >
                       Delete {p.name}?
                       <button
                         type="button"
                         onClick={() => deleteFriend(p.id, p.name)}
-                        className="h-7 rounded-full bg-destructive px-2.5 text-xs font-semibold text-white active:scale-95"
+                        className="h-7 rounded-full bg-danger-fill px-2.5 text-xs font-semibold text-white active:scale-95"
                       >
                         Delete
                       </button>
@@ -321,7 +321,7 @@ function GuestsSheet({
                   ) : (
                     <span
                       key={p.id}
-                      className="inline-flex h-9 items-center rounded-full border bg-background text-sm"
+                      className="inline-flex h-9 items-center rounded-full border bg-card text-sm"
                     >
                       <button
                         type="button"
@@ -329,7 +329,7 @@ function GuestsSheet({
                         className="inline-flex h-9 items-center gap-1 rounded-l-full pr-1 pl-3 transition-[scale] duration-150 active:scale-95"
                       >
                         {p.name}
-                        <Plus className="h-3.5 w-3.5 text-brand-foreground" />
+                        <Plus className="h-3.5 w-3.5 text-brand-strong" />
                       </button>
                       <button
                         type="button"
@@ -395,7 +395,7 @@ function GuestsSheet({
                       Waitlist
                     </span>
                   ) : g.status === "YES" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-brand/50 px-2 py-0.5 text-[11px] font-semibold text-brand-foreground">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-strong">
                       <Check className="h-3 w-3" strokeWidth={3} />
                       In
                     </span>

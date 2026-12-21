@@ -1,5 +1,6 @@
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
+import { NotFoundScreen } from "@/components/status-screens";
 import { Toaster } from "@/components/ui/sonner";
 import "@fontsource/inter/latin.css";
 import "@/styles/globals.css";
@@ -19,10 +20,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
       { title: "SS Badminton Club" },
       { name: "description", content: "SS Badminton Club App" },
-      { name: "theme-color", content: "#ffffff" },
-      { name: "color-scheme", content: "light" },
+      // Black like the header, in both themes
+      { name: "theme-color", content: "#000000" },
+      { name: "color-scheme", content: "light dark" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black" },
       { name: "apple-mobile-web-app-title", content: "SS Badminton Club" },
     ],
     links: [
@@ -33,19 +35,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     ],
   }),
   component: RootLayout,
-  notFoundComponent: NotFound,
+  notFoundComponent: NotFoundScreen,
 });
-
-function NotFound() {
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="text-2xl font-semibold">Page not found</h1>
-      <a className="text-sm underline" href="/">
-        Return home
-      </a>
-    </main>
-  );
-}
 
 function RootLayout() {
   return (

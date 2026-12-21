@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { TopUpDialog } from "@/features/topup/topup-dialog";
+import { NoBalanceSheet } from "@/features/sessions/no-balance-sheet";
 import { LoginDialog } from "@/features/sessions/login-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,8 +17,9 @@ import {
 import { MapPin, Loader2, Users, Check, Plus } from "lucide-react";
 import { CopyIcon } from "@/components/copy-icon";
 import { toast } from "sonner";
+import { useOnline } from "@/hooks/use-online";
 import { rsvpFn } from "@/features/sessions/server";
-import { formatCurrency, CLUB_TIME_ZONE } from "@/lib/utils";
+import { formatClock, formatCurrency, formatDay, isClubToday } from "@/lib/utils";
 import { JoinBurst, useJoinCelebration } from "@/features/sessions/join-celebration";
 import { isLateCancel } from "@/features/sessions/rules";
 import { RecordMatchDialog } from "@/features/matches/record-match-dialog";
@@ -53,21 +54,7 @@ type SessionCardProps = {
 };
 
 function formatCardDate(date: Date): string {
-  const part = (options: Intl.DateTimeFormatOptions) =>
-    date.toLocaleDateString("en", { timeZone: CLUB_TIME_ZONE, ...options });
-  return `${part({ weekday: "short" })}, ${part({ day: "numeric" })} ${part({ month: "short" })}`;
-}
-
-function formatCardTime(date: Date): string {
-  return date
-    .toLocaleTimeString("en", {
-      timeZone: CLUB_TIME_ZONE,
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    })
-    .replace(/\s/g, "")
-    .toUpperCase();
+  return `${isClubToday(date) ? "Today, " : ""}${formatDay(date)}`;
 }
 
 export function SessionCard({
@@ -110,10 +97,11 @@ export function SessionCard({
   const [loading, setLoading] = useState(false);
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
   const [showLoginDialog, setShowLoginDialog] = useState(false);
-  const [showTopUp, setShowTopUp] = useState(false);
+  const [showNoBalance, setShowNoBalance] = useState(false);
   const [showRecord, setShowRecord] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const queryClient = useQueryClient();
+  const online = useOnline();
   const { celebrating, celebrateJoin } = useJoinCelebration();
   const navigate = useNavigate();
 
@@ -126,10 +114,6 @@ export function SessionCard({
     parseFloat(currentUser.balance) < deposit
   );
 
-  const shortfall = hasInsufficientBalance
-    ? Math.ceil(deposit - parseFloat(currentUser!.balance))
-    : 0;
-
   async function handleRsvp(status: "YES" | "NO", e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
@@ -138,7 +122,7 @@ export function SessionCard({
     // Optimistically update the sessions list cache
     type Attendance = { status: string; userId: string };
     type SessionEntry = { id: string; attendances: Attendance[] };
-    type SessionsCache = { upcoming: SessionEntry[]; past: SessionEntry[] };
+    type SessionsCache = { upcoming: SessionEntry[] };
     const prevData = queryClient.getQueryData<SessionsCache>(["sessions"]);
     if (prevData) {
       const toggle = (list: SessionEntry[]) =>
@@ -157,8 +141,8 @@ export function SessionCard({
               },
         );
       queryClient.setQueryData<SessionsCache>(["sessions"], {
+        ...prevData,
         upcoming: toggle(prevData.upcoming),
-        past: toggle(prevData.past),
       });
     }
 
@@ -169,9 +153,7 @@ export function SessionCard({
         // Roll back optimistic update on failure
         if (prevData) queryClient.setQueryData(["sessions"], prevData);
         if (result.type === "BUSINESS_ERROR" && result.code === "INSUFFICIENT_BALANCE") {
-          toast.error("Not enough balance", {
-            description: `You need ${formatCurrency(session.minBalance)} to join. Top up your wallet first.`,
-          });
+          setShowNoBalance(true);
         } else {
           toast.error(result.type === "BUSINESS_ERROR" ? result.code : "Failed to update RSVP");
         }
@@ -196,7 +178,7 @@ export function SessionCard({
     // The waitlist and late cancellations have rules to explain, so they live on
     // the session page rather than in a quick tap here
     if (hasInsufficientBalance && !isWaitlisted) {
-      setShowTopUp(true);
+      setShowNoBalance(true);
     } else if (
       isWaitlisted ||
       (isJoined && isLateCancel(session.startTime)) ||
@@ -240,7 +222,7 @@ export function SessionCard({
         onKeyDown={handleCardKeyDown}
         role="link"
         tabIndex={0}
-        className={`hover:shadow-md transition-[box-shadow,scale] active:scale-[0.99] bg-white shadow-sm rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${(isPast || isLive) && canManage && !isLocked && hasEnded ? "border-2 border-warning" : "border border-gray-100"}`}
+        className={`hover:shadow-md transition-[box-shadow,scale] active:scale-[0.99] bg-card shadow-sm rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${(isPast || isLive) && canManage && !isLocked && hasEnded ? "border-2 border-brand-strong" : "border border-border"}`}
       >
         <CardContent className="p-5">
           {/* Primary: date & time */}
@@ -248,7 +230,7 @@ export function SessionCard({
             <div>
               <p className="font-bold text-lg leading-tight">{formatCardDate(session.startTime)}</p>
               <p className="text-sm text-muted-foreground mt-0.5">
-                {formatCardTime(session.startTime)} – {formatCardTime(session.endTime)}
+                {formatClock(session.startTime)} – {formatClock(session.endTime)}
                 <span className="mx-2">·</span>
                 {courtLabel}
               </p>
@@ -257,7 +239,7 @@ export function SessionCard({
               type="button"
               onClick={handleCopyLink}
               aria-label="Copy link"
-              className="relative -mr-1 -mt-1 shrink-0 rounded-full p-2 text-muted-foreground transition-[color,background-color,scale] duration-150 hover:bg-gray-100 hover:text-foreground active:scale-90 after:absolute after:-inset-1 after:content-['']"
+              className="relative -mr-1 -mt-1 shrink-0 rounded-full p-2 text-muted-foreground transition-[color,background-color,scale] duration-150 hover:bg-muted hover:text-foreground active:scale-90 after:absolute after:-inset-1 after:content-['']"
             >
               <CopyIcon copied={linkCopied} />
             </button>
@@ -283,14 +265,14 @@ export function SessionCard({
           </div>
 
           {/* Action zone */}
-          <div className="mt-4 pt-3 border-t border-gray-100 space-y-2.5">
+          <div className="mt-4 pt-3 border-t border-border space-y-2.5">
             {isLive ? (
               <>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Users className="h-4 w-4 shrink-0" />
                   <span>{yesCount} playing</span>
-                  <span className="ml-auto flex items-center gap-1.5 font-semibold text-brand-foreground">
-                    <span className="h-2 w-2 rounded-full bg-brand-foreground" />
+                  <span className="ml-auto flex items-center gap-1.5 font-semibold text-brand-strong">
+                    <span className="h-2 w-2 rounded-full bg-brand-strong" />
                     {hasEnded ? "Ended" : "Live now"}
                   </span>
                 </div>
@@ -303,11 +285,11 @@ export function SessionCard({
                   }}
                 >
                   <Plus className="h-4 w-4" />
-                  Record match
+                  Record a match
                 </Button>
                 {canManage && !isLocked && hasEnded && (
-                  <div className="w-full py-2.5 rounded-full text-sm font-semibold text-center bg-danger text-white">
-                    Needs finalization
+                  <div className="w-full py-2.5 rounded-full text-sm font-semibold text-center bg-brand-soft text-brand-strong">
+                    Needs finalizing
                   </div>
                 )}
               </>
@@ -318,8 +300,8 @@ export function SessionCard({
                   <span>{yesCount} attended</span>
                 </div>
                 {userRsvp?.finalCost ? (
-                  <p className="text-sm font-semibold text-danger text-center">
-                    -{formatCurrency(userRsvp.finalCost)}
+                  <p className="text-center text-sm font-semibold tabular-nums">
+                    −{formatCurrency(userRsvp.finalCost)}
                   </p>
                 ) : session.costPerPlayer ? (
                   <p className="text-sm text-muted-foreground text-center">
@@ -327,21 +309,18 @@ export function SessionCard({
                   </p>
                 ) : null}
                 {canManage && !isLocked && hasEnded && (
-                  <div className="w-full py-2.5 rounded-full text-sm font-semibold text-center bg-danger text-white">
-                    Needs finalization
+                  <div className="w-full py-2.5 rounded-full text-sm font-semibold text-center bg-brand-soft text-brand-strong">
+                    Needs finalizing
                   </div>
                 )}
               </>
             ) : (
               <>
-                <div
-                  className={`flex items-center gap-2 text-sm ${isFull ? "text-danger" : "text-muted-foreground"}`}
-                >
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Users className="h-4 w-4 shrink-0" />
                   <span>
-                    {isFull
-                      ? `${yesCount}/${session.maxPlayers} · Full${waitlistCount > 0 ? ` · ${waitlistCount} waiting` : ""}`
-                      : `${yesCount}/${session.maxPlayers}`}
+                    {yesCount}/{session.maxPlayers} players
+                    {isFull && waitlistCount > 0 ? ` · ${waitlistCount} on waitlist` : ""}
                   </span>
                 </div>
                 {!isLocked && !userId && (
@@ -364,8 +343,7 @@ export function SessionCard({
                       disabled
                       aria-live="polite"
                       size="cta"
-                      className="join-pop bg-brand-foreground shadow-sm disabled:pointer-events-auto disabled:opacity-100"
-                      style={{ color: "hsl(var(--background))" }}
+                      className="join-pop bg-brand-strong text-on-brand-strong disabled:bg-brand-strong disabled:text-on-brand-strong shadow-sm disabled:pointer-events-auto disabled:opacity-100"
                     >
                       <Check className="h-4 w-4" strokeWidth={3} />
                       You&rsquo;re in!
@@ -374,10 +352,10 @@ export function SessionCard({
                 )}
                 {!isLocked && userId && !celebrating && (
                   <Button
-                    variant={isJoined || isWaitlisted ? "joined" : "brand"}
+                    variant={isJoined || isWaitlisted ? "joined" : isFull ? "outline" : "brand"}
                     size="cta"
                     onClick={handleButtonClick}
-                    disabled={loading || (!isJoined && buttonDisabled)}
+                    disabled={loading || !online || (!isJoined && buttonDisabled)}
                     // Keep taps on a disabled button from falling through to the card link
                     className="disabled:pointer-events-auto"
                   >
@@ -387,15 +365,15 @@ export function SessionCard({
                       "Joined · cancellation pending"
                     ) : isJoined ? (
                       <>
-                        <Check className="h-4 w-4" />
+                        <Check className="h-4 w-4" strokeWidth={3} />
                         Joined
                       </>
                     ) : isWaitlisted ? (
                       "On the waitlist"
                     ) : pastDeadline ? (
                       "RSVP closed"
-                    ) : hasInsufficientBalance ? (
-                      `Top up ${formatCurrency(shortfall.toFixed(2))} to join${isFull ? " waitlist" : ""}`
+                    ) : !online ? (
+                      "Join when you're back online"
                     ) : isFull ? (
                       "Join waitlist"
                     ) : (
@@ -419,7 +397,12 @@ export function SessionCard({
         />
       )}
       <LoginDialog open={showLoginDialog} onOpenChange={setShowLoginDialog} />
-      <TopUpDialog open={showTopUp} onOpenChange={setShowTopUp} initialAmount={shortfall} />
+      <NoBalanceSheet
+        open={showNoBalance}
+        onOpenChange={setShowNoBalance}
+        deposit={deposit}
+        balance={parseFloat(currentUser?.balance ?? "0")}
+      />
 
       <Dialog open={showLeaveDialog} onOpenChange={setShowLeaveDialog}>
         <DialogContent>

@@ -10,8 +10,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { useOnline } from "@/hooks/use-online";
 import { Check, Clock, Loader2 } from "lucide-react";
-import { TopUpDialog } from "@/features/topup/topup-dialog";
+import { NoBalanceSheet } from "@/features/sessions/no-balance-sheet";
 import { LoginDialog } from "@/features/sessions/login-dialog";
 import {
   rsvpFn,
@@ -58,10 +59,11 @@ export function RsvpButtons({
   const [loading, setLoading] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
-  const [showTopUp, setShowTopUp] = useState(false);
+  const [showNoBalance, setShowNoBalance] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<"YES" | "NO" | null>(null);
   const { celebrating, celebrateJoin } = useJoinCelebration();
   const queryClient = useQueryClient();
+  const online = useOnline();
 
   const currentUser = queryClient.getQueryData<{
     id: string;
@@ -77,11 +79,6 @@ export function RsvpButtons({
     currentUser &&
     parseFloat(currentUser.balance) < deposit
   );
-
-  // Whole ringgit, since the top-up form takes round amounts
-  const shortfall = hasInsufficientBalance
-    ? Math.ceil(deposit - parseFloat(currentUser!.balance))
-    : 0;
 
   async function refresh() {
     await Promise.all([
@@ -101,9 +98,7 @@ export function RsvpButtons({
     try {
       const result = await action();
       if (result.type === "BUSINESS_ERROR" && result.code === "INSUFFICIENT_BALANCE") {
-        toast.error("Not enough balance", {
-          description: `You need ${formatCurrency(deposit.toFixed(2))} on hand to join the waitlist.`,
-        });
+        setShowNoBalance(true);
         return;
       }
       if (result.type !== "SUCCESS") {
@@ -233,12 +228,7 @@ export function RsvpButtons({
         setPendingStatus(null);
         rollback();
         if (result.type === "BUSINESS_ERROR" && result.code === "INSUFFICIENT_BALANCE") {
-          toast.error("Not enough balance", {
-            description:
-              deposit > 0
-                ? `You need ${formatCurrency(deposit.toFixed(2))} to join. Top up your wallet first.`
-                : "Top up your wallet to join this session.",
-          });
+          setShowNoBalance(true);
         } else {
           toast.error(result.type === "BUSINESS_ERROR" ? result.code : "Failed to update RSVP");
         }
@@ -281,8 +271,7 @@ export function RsvpButtons({
           disabled
           aria-live="polite"
           size="cta"
-          className="join-pop bg-brand-foreground shadow-sm disabled:opacity-100"
-          style={{ color: "hsl(var(--background))" }}
+          className="join-pop bg-brand-strong text-on-brand-strong disabled:bg-brand-strong disabled:text-on-brand-strong shadow-sm disabled:opacity-100"
         >
           <Check className="h-4 w-4" strokeWidth={3} />
           You&rsquo;re in!
@@ -294,7 +283,7 @@ export function RsvpButtons({
           <Button
             size="sm"
             variant="outline"
-            className="rounded-full bg-background"
+            className="rounded-full bg-card"
             disabled={loading}
             onClick={() =>
               handleQueued(
@@ -307,7 +296,7 @@ export function RsvpButtons({
           </Button>
         </div>
       ) : isJoined && lateCancelStatus === "REJECTED" ? (
-        <div className="flex h-11 items-center justify-center gap-2 rounded-full border bg-background px-4 text-center text-sm text-muted-foreground shadow-sm">
+        <div className="flex h-11 items-center justify-center gap-2 rounded-full border bg-card px-4 text-center text-sm text-muted-foreground shadow-sm">
           Late cancellation declined · you&rsquo;ll be charged your share
         </div>
       ) : isJoined ? (
@@ -316,7 +305,7 @@ export function RsvpButtons({
           disabled={loading}
           variant="outline"
           size="cta"
-          className="border-danger/25 text-danger hover:bg-danger-soft hover:text-danger"
+          className="text-danger shadow-sm hover:bg-danger-soft hover:text-danger"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Leave Game"}
         </Button>
@@ -325,14 +314,14 @@ export function RsvpButtons({
           Sign in
         </Button>
       ) : effectiveStatus === "WAITLIST" ? (
-        <div className="flex items-center gap-3 rounded-full border border-brand-foreground/30 bg-brand/40 py-1.5 pr-1.5 pl-4 shadow-sm">
-          <p className="flex-1 text-sm font-semibold text-brand-foreground">
+        <div className="flex items-center gap-3 rounded-full border border-brand-strong/30 bg-brand-soft py-1.5 pr-1.5 pl-4 shadow-sm">
+          <p className="flex-1 text-sm font-semibold text-brand-strong">
             On the waitlist{waitlistPosition ? ` · #${waitlistPosition} in line` : ""}
           </p>
           <Button
             size="sm"
             variant="outline"
-            className="rounded-full bg-background"
+            className="rounded-full bg-card"
             disabled={loading}
             onClick={() => handleQueued(() => rsvpFn({ data: { sessionId, status: "NO" } }))}
           >
@@ -343,32 +332,32 @@ export function RsvpButtons({
         <Button
           onClick={() =>
             hasInsufficientBalance
-              ? setShowTopUp(true)
+              ? setShowNoBalance(true)
               : handleQueued(() => rsvpFn({ data: { sessionId, status: "WAITLIST" } }))
           }
           variant="brand"
           size="cta"
-          disabled={loading}
+          disabled={loading || !online}
         >
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
-          ) : hasInsufficientBalance ? (
-            `Top up ${formatCurrency(shortfall.toFixed(2))} to join waitlist`
+          ) : !online ? (
+            "Join when you're back online"
           ) : (
             "Join waitlist"
           )}
         </Button>
       ) : (
         <Button
-          onClick={() => (hasInsufficientBalance ? setShowTopUp(true) : handleRsvp("YES"))}
+          onClick={() => (hasInsufficientBalance ? setShowNoBalance(true) : handleRsvp("YES"))}
           variant="brand"
           size="cta"
-          disabled={loading}
+          disabled={loading || !online}
         >
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
-          ) : hasInsufficientBalance ? (
-            `Top up ${formatCurrency(shortfall.toFixed(2))} to join`
+          ) : !online ? (
+            "Join when you're back online"
           ) : (
             "Join Game"
           )}
@@ -376,7 +365,12 @@ export function RsvpButtons({
       )}
 
       <LoginDialog open={showLogin} onOpenChange={setShowLogin} />
-      <TopUpDialog open={showTopUp} onOpenChange={setShowTopUp} initialAmount={shortfall} />
+      <NoBalanceSheet
+        open={showNoBalance}
+        onOpenChange={setShowNoBalance}
+        deposit={deposit}
+        balance={parseFloat(currentUser?.balance ?? "0")}
+      />
 
       <Dialog open={showLeaveDialog} onOpenChange={setShowLeaveDialog}>
         <DialogContent>

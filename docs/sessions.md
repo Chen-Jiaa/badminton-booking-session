@@ -13,7 +13,7 @@ How a session works from creation to charging, and the product rules behind it. 
 - **HOST**: everything a player can, plus create sessions (`/sessions/new`) and manage
   **their own** sessions from the session page: walk-ins, remove, waitlist, late cancels,
   edit, finalize, cancel (not after finalize).
-- **ADMIN**: every session, plus the `/admin` console (money, members).
+- **ADMIN**: every session, plus admin mode at `/admin` (money, members).
 - `canManageSession(user, session)` in `rules.ts` is the single check for this. Use it
   rather than re-deriving roles.
 
@@ -34,6 +34,10 @@ How a session works from creation to charging, and the product rules behind it. 
 4. **Finalize** after `endTime` (`lockSessionFn`, "Finalize & Deduct", behind a confirm).
    It's blocked while any late cancellation is still PENDING.
    - `total = courts × costPerCourt + shuttleCost`; `costPerPlayer = total / confirmed players`.
+   - The host can override the per-player amount ("Charge per player", with a "Round up to RM N"
+     button; `chargePerPlayer` on `lockSessionFn`). It replaces `costPerPlayer` and
+     `finalCost` for everyone. `totalCost` stays the real cost, so `costPerPlayer × players −
+     totalCost` is what the club gains or loses (shown in the form, not stored separately).
    - Each confirmed player is charged `costPerPlayer − held deposit` (a negative result
      is refunded). Sets `status = LOCKED` and `attendances.finalCost`.
    - Shuttles become an expense only if someone supplied their own (`shuttleSupplierId`).
@@ -46,8 +50,8 @@ How a session works from creation to charging, and the product rules behind it. 
 ## Deposits (`minBalance`)
 
 - Joining takes `minBalance` from the wallet as a `SESSION_DEPOSIT` ledger row.
-  "Insufficient balance" turns the join button into "Top up RM x to join", which opens
-  the top-up sheet prefilled.
+  Without enough, "Join Game" opens "Not enough balance" (`no-balance-sheet.tsx`), and its
+  "Top up" opens the top-up sheet prefilled with what's missing.
 - The amount held is always computed from the ledger (`heldDeposit`), never from the
   session's current `minBalance`. Editing the deposit later doesn't change what
   existing players get back.
@@ -76,6 +80,7 @@ How a session works from creation to charging, and the product rules behind it. 
 - **Reject**: the player stays on, keeps the deposit held, and pays the full share at
   finalize. They can't ask again for that session.
 - Leaving the **waitlist** never needs approval.
+- If the game is postponed past 24h, leaving is normal again and clears an open request.
 
 ## Guests (bringing a friend)
 

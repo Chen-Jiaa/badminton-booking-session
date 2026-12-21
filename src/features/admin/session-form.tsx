@@ -346,7 +346,7 @@ export function SessionForm({
   return (
     <div className="space-y-4">
       {copiedFrom && (
-        <div className="flex items-center justify-between gap-3 rounded-md bg-brand/30 px-3 py-2 text-sm">
+        <div className="flex items-center justify-between gap-3 rounded-md bg-brand-soft px-3 py-2 text-sm">
           <span>
             Copied from{" "}
             <span className="font-medium">{format(localDate(copiedFrom), "EEE d MMM")}</span>
@@ -355,7 +355,7 @@ export function SessionForm({
           <button
             type="button"
             onClick={clearTemplate}
-            className="shrink-0 font-medium text-brand-foreground underline-offset-2 hover:underline"
+            className="shrink-0 font-medium text-brand-strong underline-offset-2 hover:underline"
           >
             Clear
           </button>
@@ -489,7 +489,7 @@ export function SessionForm({
               ))}
               {canManageCourts && (
                 <div
-                  className="flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-sm cursor-pointer text-brand-foreground hover:bg-accent"
+                  className="flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-sm cursor-pointer text-brand-strong hover:bg-accent"
                   onClick={() => {
                     handleCourtSelect(ADD_NEW_COURT_VALUE);
                     setDropdownOpen(false);
@@ -554,7 +554,7 @@ export function SessionForm({
         </div>
         <div>
           <Label htmlFor="costPerCourt">Cost/Court</Label>
-          <div className="mt-1 flex items-center rounded-md border border-input bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+          <div className="mt-1 flex items-center rounded-md border border-input bg-card focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
             <span className="pl-3 text-sm text-muted-foreground select-none">RM</span>
             <Input
               id="costPerCourt"
@@ -614,7 +614,7 @@ export function SessionForm({
         </div>
         <div>
           <Label htmlFor="minBalance">Min Balance to Join</Label>
-          <div className="mt-1 flex items-center rounded-md border border-input bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+          <div className="mt-1 flex items-center rounded-md border border-input bg-card focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
             <span className="pl-3 text-sm text-muted-foreground select-none">RM</span>
             <Input
               id="minBalance"

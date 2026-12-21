@@ -1,5 +1,9 @@
 import { hydrateRoot } from "react-dom/client";
 import { StartClient } from "@tanstack/react-start/client";
+import { captureInstallPrompt } from "@/lib/install";
+
+// Before hydration: Chrome may offer its install prompt while the page is still starting
+captureInstallPrompt();
 
 hydrateRoot(document, <StartClient />);
 

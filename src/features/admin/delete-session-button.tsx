@@ -10,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteSessionFn } from "@/features/admin/server";
 
@@ -42,7 +41,8 @@ export function DeleteSessionDialog({
       onOpenChange(false);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["sessions"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin", "sessions"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin"] }),
+        queryClient.invalidateQueries({ queryKey: ["current-user"] }),
       ]);
       navigate({ to: "/admin/sessions" });
     } catch (error) {
@@ -73,39 +73,5 @@ export function DeleteSessionDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/** Trash icon for session list rows */
-export function DeleteSessionButton({
-  sessionId,
-  isLocked,
-}: {
-  sessionId: string;
-  isLocked?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Delete session"
-        className="h-10 w-10 text-destructive hover:text-destructive"
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen(true);
-        }}
-      >
-        <Trash2 className="h-4 w-4" />
-      </Button>
-      <DeleteSessionDialog
-        sessionId={sessionId}
-        isLocked={isLocked}
-        open={open}
-        onOpenChange={setOpen}
-      />
-    </>
   );
 }

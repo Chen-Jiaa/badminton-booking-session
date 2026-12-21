@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
+import { cn, formatCurrency, formatDate, formatDateTime, formatSigned } from "@/lib/utils";
 
 export const Route = createFileRoute("/_console/admin/members_/$id")({
   loader: async ({ context: { queryClient }, params }) => {
@@ -100,7 +100,7 @@ function MemberDetailPage() {
             {(member.pending.topUps > 0 || member.pending.withdrawals > 0) && (
               <div className="mt-2 flex gap-2">
                 {member.pending.topUps > 0 && (
-                  <Link to="/admin/topups">
+                  <Link to="/admin/money">
                     <Badge variant="secondary">
                       {member.pending.topUps} top-up{member.pending.topUps > 1 ? "s" : ""} pending
                     </Badge>
@@ -122,14 +122,11 @@ function MemberDetailPage() {
               <p
                 className={cn(
                   "text-2xl font-bold",
-                  member.balance < 0
-                    ? "text-danger"
-                    : member.balance < 20
-                      ? "text-warning"
-                      : "text-success",
+                  "tabular-nums",
+                  member.balance < 0 && "text-danger",
                 )}
               >
-                {formatCurrency(member.balance)}
+                {member.balance < 0 ? formatSigned(member.balance) : formatCurrency(member.balance)}
               </p>
             </div>
             <div className="flex flex-col gap-2">

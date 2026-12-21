@@ -170,10 +170,10 @@ export function TopUpDialog({
             <div className="mt-1">
               <label
                 htmlFor="topup-receipt"
-                className="flex items-center justify-center gap-2 border-2 border-dashed rounded-lg p-4 cursor-pointer hover:bg-gray-50 transition-colors"
+                className="flex items-center justify-center gap-2 border-2 border-dashed rounded-lg p-4 cursor-pointer hover:bg-muted transition-colors"
               >
-                <Upload className="h-5 w-5 text-gray-400" />
-                <span className="text-sm text-gray-600">
+                <Upload className="h-5 w-5 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
                   {file ? file.name : "Upload receipt photo"}
                 </span>
               </label>

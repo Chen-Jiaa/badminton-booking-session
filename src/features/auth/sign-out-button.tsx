@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { LogOut } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { signOutFn } from "@/features/auth/server";
@@ -15,9 +14,8 @@ export function SignOutButton() {
   }
 
   return (
-    <Button type="button" variant="outline" className="w-full" onClick={handleSignOut}>
-      <LogOut className="h-4 w-4 mr-2" />
-      Sign Out
+    <Button type="button" variant="outline" size="cta" onClick={handleSignOut}>
+      Sign out
     </Button>
   );
 }

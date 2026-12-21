@@ -2,13 +2,13 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useSuspenseQueryDeferred } from "@/hooks/use-suspense-query-deferred";
 import { useArrivals } from "@/hooks/use-arrivals";
 import { walletQueryOptions } from "@/features/wallet/server";
+import { EmptyState } from "@/components/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency, formatDateTime, cn } from "@/lib/utils";
+import { cn, formatCurrency, formatDateTime, formatSigned } from "@/lib/utils";
 import { WithdrawalDialog } from "@/features/withdrawal/withdrawal-dialog";
 import { HelpLink } from "@/features/faq/help-link";
 import { TopUpDialog } from "@/features/topup/topup-dialog";
-import { ArrowUpCircle, ArrowDownCircle, Edit, XCircle, Clock } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ReceiptText, TriangleAlert } from "lucide-react";
 import type { Ledger } from "@/db/schema";
 
 const LEDGER_LABELS: Record<Ledger["type"], string> = {
@@ -39,6 +39,7 @@ function WalletPage() {
   const availableNum = balanceNum - pendingWithdrawalNum;
   const hasPendingWithdrawal = pendingWithdrawalNum > 0;
   const isNegative = balanceNum < 0;
+  const isNew = balanceNum === 0 && timeline.length === 0;
   const isLowBalance = !isNegative && balanceNum < 20;
 
   return (
@@ -53,11 +54,11 @@ function WalletPage() {
         <CardContent>
           <p
             className={cn(
-              "text-4xl font-semibold tabular-nums tracking-tight",
-              isNegative ? "text-destructive" : "text-foreground",
+              "text-4xl font-bold tabular-nums tracking-tight",
+              isNegative && "text-danger",
             )}
           >
-            {formatCurrency(balanceNum)}
+            {isNegative ? formatSigned(balanceNum) : formatCurrency(balanceNum)}
           </p>
           {hasPendingWithdrawal && (
             <p className="mt-1.5 text-sm text-muted-foreground tabular-nums">
@@ -67,26 +68,30 @@ function WalletPage() {
               </span>
             </p>
           )}
-          {isLowBalance && !hasPendingWithdrawal && (
+          {!hasPendingWithdrawal && isNew && (
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Running low — top up to keep playing
+              Top up to join your first game. Joining holds a deposit from your wallet.
+            </p>
+          )}
+          {!hasPendingWithdrawal && !isNew && isLowBalance && (
+            <p className="mt-3 flex items-center gap-2 rounded-xl bg-brand-soft px-3 py-2.5 text-sm font-medium text-brand-strong">
+              <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
+              Running low. Top up to keep playing.
             </p>
           )}
           <div className="mt-6 grid grid-cols-2 gap-3">
-            <WithdrawalDialog balance={balanceNum} className="h-10 w-full" />
-            <TopUpDialog className="h-10 w-full" />
+            <TopUpDialog className="h-11 w-full" />
+            <WithdrawalDialog balance={balanceNum} className="h-11 w-full" />
           </div>
         </CardContent>
       </Card>
 
       <div>
-        <h2 className="mb-3 text-sm font-medium text-muted-foreground">Transaction History</h2>
+        <h2 className="mb-3 font-semibold">Transaction History</h2>
         {timeline.length === 0 ? (
-          <Card>
-            <CardContent className="py-8 text-center text-sm text-muted-foreground">
-              No transactions yet
-            </CardContent>
-          </Card>
+          <EmptyState icon={ReceiptText} title="No transactions yet">
+            Top-ups, deposits and session fees will show here.
+          </EmptyState>
         ) : (
           <Card className="overflow-hidden shadow-none">
             <div className="divide-y divide-border">
@@ -98,14 +103,13 @@ function WalletPage() {
                     <TransactionRow
                       key={timelineKey(item)}
                       className={arrived.has(timelineKey(item)) ? "rise-in" : undefined}
-                      icon={isPending ? Clock : XCircle}
                       tone={isPending ? "pending" : "rejected"}
                       title={isPending ? "Top Up Pending" : "Top Up Rejected"}
                       subtitle={formatDateTime(req.createdAt)}
                       note={
                         !isPending && req.rejectReason ? `Reason: ${req.rejectReason}` : undefined
                       }
-                      amount={formatCurrency(parseFloat(req.amount))}
+                      amount={formatSigned(req.amount)}
                     />
                   );
                 }
@@ -117,43 +121,29 @@ function WalletPage() {
                     <TransactionRow
                       key={timelineKey(item)}
                       className={arrived.has(timelineKey(item)) ? "rise-in" : undefined}
-                      icon={isPending ? Clock : XCircle}
                       tone={isPending ? "pending" : "rejected"}
                       title={isPending ? "Withdrawal Pending" : "Withdrawal Rejected"}
                       subtitle={formatDateTime(req.createdAt)}
                       note={
                         !isPending && req.rejectReason ? `Reason: ${req.rejectReason}` : undefined
                       }
-                      amount={`-${formatCurrency(parseFloat(req.amount))}`}
+                      amount={formatSigned(-parseFloat(req.amount))}
                     />
                   );
                 }
 
                 const entry = item.data;
                 const amount = parseFloat(entry.amount);
-                const isCredit = amount > 0;
-                const Icon =
-                  entry.type === "MANUAL_ADJUST"
-                    ? Edit
-                    : isCredit
-                      ? ArrowUpCircle
-                      : ArrowDownCircle;
 
                 return (
                   <TransactionRow
                     key={timelineKey(item)}
                     className={arrived.has(timelineKey(item)) ? "rise-in" : undefined}
-                    icon={Icon}
-                    tone={isCredit ? "credit" : "debit"}
                     title={LEDGER_LABELS[entry.type as Ledger["type"]]}
                     subtitle={formatDateTime(entry.createdAt)}
                     note={entry.type !== "TOPUP" && entry.note ? entry.note : undefined}
-                    amount={`${isCredit ? "+" : ""}${formatCurrency(amount)}`}
-                    balanceAfter={
-                      entry.type !== "TOPUP"
-                        ? `Bal ${formatCurrency(entry.balanceAfter)}`
-                        : undefined
-                    }
+                    amount={formatSigned(amount)}
+                    balanceAfter={formatCurrency(entry.balanceAfter)}
                   />
                 );
               })}
@@ -169,27 +159,10 @@ function timelineKey(item: { kind: string; data: { id: string } }) {
   return `${item.kind}-${item.data.id}`;
 }
 
-// Status tone drives the icon chip (the at-a-glance status cue) and the amount.
-// Hues follow the app's badge conventions: green = success/credit,
-// amber = warning/pending, red = error/rejected. Amount colors are chosen for
-// AA contrast on white; pending/rejected amounts stay neutral (amber text can't
-// pass), leaning on the chip + strike-through instead so color is never the only cue.
-type TransactionTone = "credit" | "debit" | "pending" | "rejected";
-
-const TONE: Record<TransactionTone, { chip: string; icon: string; amount: string }> = {
-  credit: { chip: "bg-success-soft", icon: "text-success", amount: "text-success" },
-  debit: { chip: "bg-muted", icon: "text-muted-foreground", amount: "text-foreground" },
-  pending: { chip: "bg-warning-soft", icon: "text-warning", amount: "text-muted-foreground" },
-  rejected: {
-    chip: "bg-danger-soft",
-    icon: "text-danger",
-    amount: "text-muted-foreground line-through",
-  },
-};
+type TransactionTone = "settled" | "pending" | "rejected";
 
 function TransactionRow({
-  icon: Icon,
-  tone,
+  tone = "settled",
   title,
   subtitle,
   note,
@@ -197,8 +170,7 @@ function TransactionRow({
   balanceAfter,
   className,
 }: {
-  icon: LucideIcon;
-  tone: TransactionTone;
+  tone?: TransactionTone;
   title: string;
   subtitle: string;
   note?: string;
@@ -206,22 +178,33 @@ function TransactionRow({
   balanceAfter?: string;
   className?: string;
 }) {
-  const t = TONE[tone];
+  const pending = tone === "pending";
+  const rejected = tone === "rejected";
   return (
-    <div className={cn("flex items-center gap-3 px-4 py-3", className)}>
-      <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full", t.chip)}>
-        <Icon className={cn("h-4 w-4", t.icon)} />
-      </div>
+    <div className={cn("flex items-start gap-3 px-4 py-3", pending && "bg-brand-soft", className)}>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs text-muted-foreground">{subtitle}</p>
-        {note && <p className="mt-0.5 truncate text-xs text-muted-foreground">{note}</p>}
-      </div>
-      <div className="shrink-0 text-right">
-        <p className={cn("text-sm font-medium tabular-nums", t.amount)}>{amount}</p>
-        {balanceAfter && (
-          <p className="text-xs text-muted-foreground tabular-nums">{balanceAfter}</p>
+        <p className="text-xs text-muted-foreground">
+          {subtitle}
+          {pending && " · waiting for admin"}
+        </p>
+        {note && (
+          <p className={cn("mt-0.5 text-xs", rejected ? "text-danger" : "text-muted-foreground")}>
+            {note}
+          </p>
         )}
+      </div>
+      <div className="shrink-0 text-right tabular-nums">
+        <p
+          className={cn(
+            "text-sm font-semibold",
+            pending && "text-brand-strong",
+            rejected && "text-muted-foreground line-through",
+          )}
+        >
+          {amount}
+        </p>
+        {balanceAfter && <p className="text-xs text-muted-foreground">{balanceAfter}</p>}
       </div>
     </div>
   );

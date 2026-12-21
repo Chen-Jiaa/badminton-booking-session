@@ -36,3 +36,45 @@ export function formatDateTime(date: Date | string): string {
     minute: "2-digit",
   });
 }
+
+/** "8:00 PM" */
+export function formatClock(date: Date): string {
+  return date
+    .toLocaleTimeString("en", {
+      timeZone: CLUB_TIME_ZONE,
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    })
+    .replace(/\s/g, " "); // some browsers put a narrow no-break space before AM/PM
+}
+
+/** "Thu 20 Nov" */
+export function formatDay(date: Date): string {
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    date.toLocaleDateString("en", { timeZone: CLUB_TIME_ZONE, ...options });
+  return `${part({ weekday: "short" })} ${part({ day: "numeric" })} ${part({ month: "short" })}`;
+}
+
+export function isClubToday(date: Date, now = new Date()): boolean {
+  const key = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: CLUB_TIME_ZONE });
+  return key(date) === key(now);
+}
+
+/** Money with its sign spelled out: "+RM 50.00", "−RM 8.20", "RM 0.00". */
+export function formatSigned(amount: number | string): string {
+  const num = typeof amount === "string" ? parseFloat(amount) : amount;
+  const sign = num > 0 ? "+" : num < 0 ? "−" : "";
+  return `${sign}${formatCurrency(Math.abs(num))}`;
+}
+
+/** "today, 2:14 PM", "yesterday, 9:40 PM", else "Thu 20 Nov, 8:00 PM" */
+export function formatWhen(date: Date, now = new Date()): string {
+  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const day = isClubToday(date, now)
+    ? "today"
+    : isClubToday(date, yesterday)
+      ? "yesterday"
+      : formatDay(date);
+  return `${day}, ${formatClock(date)}`;
+}

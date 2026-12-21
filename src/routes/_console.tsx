@@ -1,21 +1,22 @@
-import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ConsoleNav } from "@/components/console-nav";
-import { useSuspenseQueryDeferred } from "@/hooks/use-suspense-query-deferred";
-import { currentUserQueryOptions } from "@/features/auth/server";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Shield } from "lucide-react";
 import {
-  adminSessionsQueryOptions,
-  adminTopUpsQueryOptions,
-  membersQueryOptions,
-} from "@/features/admin/server";
+  AdminSidebar,
+  AdminTabBar,
+  SwitchToPlaying,
+  type AdminCounts,
+} from "@/components/admin-nav";
+import { OfflineBanner } from "@/components/offline-banner";
+import { adminTodo } from "@/features/admin/todo";
+import { currentUserQueryOptions } from "@/features/auth/server";
+import { adminSessionsQueryOptions, adminTopUpsQueryOptions } from "@/features/admin/server";
 import { adminWithdrawalsQueryOptions } from "@/features/withdrawal/server";
-import { financeSummaryQueryOptions } from "@/features/finance/server";
+import { memberDirectoryQueryOptions } from "@/features/members/server";
 
 /**
- * The back-office console. Deliberately a sibling of `_app` rather than a route
- * inside it: this is a wide, desktop-first working surface for admins, so it
- * gets its own chrome instead of the phone-width PWA shell and bottom nav.
+ * Admin mode. A sibling of `_app` rather than a route inside it: phones get their own
+ * header and glass tab bar, desktop gets a sidebar and room for tables.
  */
 export const Route = createFileRoute("/_console")({
   beforeLoad: async ({ context: { queryClient } }) => {
@@ -23,60 +24,51 @@ export const Route = createFileRoute("/_console")({
     if (user?.role !== "ADMIN") throw redirect({ to: "/" });
     return { user };
   },
-  loader: ({ context: { queryClient } }) => {
-    // Fire-and-forget: warm every console section on first entry
-    queryClient.prefetchQuery(adminSessionsQueryOptions());
-    queryClient.prefetchQuery(adminTopUpsQueryOptions());
-    queryClient.prefetchQuery(adminWithdrawalsQueryOptions());
-    queryClient.prefetchQuery(membersQueryOptions());
-    queryClient.prefetchQuery(financeSummaryQueryOptions());
-  },
-  component: ConsoleLayout,
+  // The nav counts come from these lists. Wait only when one isn't cached yet: moving
+  // between tabs then never waits on the network, and useQuery refreshes stale lists
+  // in the background. No finance summary here: on the server even an unawaited
+  // prefetch holds the page open until it finishes, and the pages that show it load it.
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([
+      queryClient.ensureQueryData(adminSessionsQueryOptions()),
+      queryClient.ensureQueryData(adminTopUpsQueryOptions()),
+      queryClient.ensureQueryData(adminWithdrawalsQueryOptions()),
+      queryClient.ensureQueryData(memberDirectoryQueryOptions()),
+    ]).catch(() => {
+      // A list that failed shows its error on its own page; the nav goes without counts
+    }),
+  component: AdminLayout,
 });
 
-function ConsoleLayout() {
-  const { data: user } = useSuspenseQueryDeferred(currentUserQueryOptions());
+function AdminLayout() {
+  const { data: sessions } = useQuery(adminSessionsQueryOptions());
+  const { data: topups } = useQuery(adminTopUpsQueryOptions());
+  const { data: withdrawals } = useQuery(adminWithdrawalsQueryOptions());
+  const { data: members } = useQuery(memberDirectoryQueryOptions());
+  // A list that failed to load shows its error on its own page; the nav just has no counts
+  const counts: AdminCounts =
+    sessions && topups && withdrawals && members
+      ? adminTodo({ sessions, topups, withdrawals, members }).counts
+      : { total: 0, sessions: 0, money: 0, members: 0 };
 
   return (
-    <div className="min-h-dvh bg-gray-50">
-      <header className="sticky top-0 z-40 bg-black px-4 py-3 text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {/* Phones: an iOS-style back button where the thumb expects the way out.
-                Desktop keeps "Back to profile" at the foot of the rail instead. */}
-            <Link
-              to="/profile"
-              className="-my-1 -ml-2 flex min-h-11 items-center gap-0.5 rounded-lg pr-2.5 pl-1 text-sm font-medium text-brand transition-[opacity,scale] duration-100 active:scale-[0.97] active:opacity-60 lg:hidden"
-            >
-              <ChevronLeft className="h-5 w-5 shrink-0" />
-              <span>Profile</span>
-            </Link>
-            <span className="h-5 w-px bg-white/20 lg:hidden" aria-hidden />
-            <span className="text-lg">🏸</span>
-            <span className="font-semibold">Console</span>
+    <div className="min-h-dvh lg:flex">
+      <AdminSidebar counts={counts} />
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border-chrome bg-black pr-3 pl-4 text-white lg:hidden">
+          <div className="flex items-center gap-2">
+            <Shield className="h-[18px] w-[18px]" aria-hidden />
+            <span className="text-[15px] font-semibold">Admin</span>
+            <span className="text-[13px] text-white/65 max-[360px]:hidden">SS Badminton</span>
           </div>
-          <Avatar className="h-8 w-8">
-            <AvatarImage src={user?.image || undefined} alt={user?.name || ""} />
-            <AvatarFallback className="bg-brand text-sm text-brand-foreground">
-              {user?.name?.charAt(0) || "U"}
-            </AvatarFallback>
-          </Avatar>
-        </div>
-      </header>
-
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 lg:flex-row lg:gap-8 lg:py-8">
-        <aside className="lg:w-52 lg:shrink-0">
-          <div className="lg:sticky lg:top-24">
-            <ConsoleNav
-              pendingCount={(user?.pendingTopupsCount ?? 0) + (user?.pendingWithdrawalsCount ?? 0)}
-              lateCancelCount={user?.pendingLateCancelsCount ?? 0}
-            />
-          </div>
-        </aside>
-        <main className="min-w-0 flex-1 pb-16">
+          <SwitchToPlaying className="h-9 border-white/30 hover:bg-white/10" />
+        </header>
+        <OfflineBanner />
+        <main className="mx-auto max-w-6xl px-4 pt-5 pb-[calc(var(--nav-clear)+1rem)] lg:px-10 lg:py-8">
           <Outlet />
         </main>
       </div>
+      <AdminTabBar counts={counts} />
     </div>
   );
 }

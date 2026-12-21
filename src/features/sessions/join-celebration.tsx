@@ -6,28 +6,14 @@ function Shuttlecock() {
     <svg viewBox="0 0 24 28" width="18" height="21" fill="none" aria-hidden="true">
       <path
         d="M12 20 L6.5 4.5 L17.5 4.5 Z"
-        fill="hsl(var(--background))"
-        stroke="hsl(var(--brand-foreground))"
+        fill="#ffffff"
+        stroke="var(--brand-foreground)"
         strokeWidth="1.3"
         strokeLinejoin="round"
       />
-      <line
-        x1="12"
-        y1="20"
-        x2="9.2"
-        y2="4.7"
-        stroke="hsl(var(--brand-foreground))"
-        strokeWidth="0.8"
-      />
-      <line
-        x1="12"
-        y1="20"
-        x2="14.8"
-        y2="4.7"
-        stroke="hsl(var(--brand-foreground))"
-        strokeWidth="0.8"
-      />
-      <circle cx="12" cy="21.2" r="3.2" fill="hsl(var(--brand-foreground))" />
+      <line x1="12" y1="20" x2="9.2" y2="4.7" stroke="var(--brand-foreground)" strokeWidth="0.8" />
+      <line x1="12" y1="20" x2="14.8" y2="4.7" stroke="var(--brand-foreground)" strokeWidth="0.8" />
+      <circle cx="12" cy="21.2" r="3.2" fill="var(--brand-foreground)" />
     </svg>
   );
 }

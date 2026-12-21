@@ -9,7 +9,7 @@ import {
   users,
   withdrawalRequests,
 } from "@/db/schema";
-import { and, count, desc, eq, max, sum } from "drizzle-orm";
+import { and, count, desc, eq, lt, max, sum } from "drizzle-orm";
 import { sessionMiddleware } from "@/middleware/auth";
 import { requireAdmin, type Result } from "@/lib/guards";
 import { setMemberRoleSchema } from "@/lib/validations";
@@ -46,7 +46,8 @@ export const fetchMemberDirectoryFn = createServerFn({ method: "GET" })
         .select({ userId: ledger.userId, type: ledger.type, total: sum(ledger.amount) })
         .from(ledger)
         .groupBy(ledger.userId, ledger.type),
-      // Only YES rows count as "played" — waitlisted and declined RSVPs aren't attendance.
+      // Only YES rows on games that have started count as "played" — waitlisted, declined
+      // and upcoming RSVPs aren't attendance.
       db
         .select({
           userId: attendances.userId,
@@ -55,7 +56,7 @@ export const fetchMemberDirectoryFn = createServerFn({ method: "GET" })
         })
         .from(attendances)
         .innerJoin(sessions, eq(attendances.sessionId, sessions.id))
-        .where(eq(attendances.status, "YES"))
+        .where(and(eq(attendances.status, "YES"), lt(sessions.startTime, new Date())))
         .groupBy(attendances.userId),
     ]);
 
@@ -213,7 +214,7 @@ export const fetchMemberDetailFn = createServerFn({ method: "GET" })
     const totalsByType = new Map(ledgerSums.map((r) => [r.type, num(r.total)]));
     const spent = Math.abs(totalsByType.get("SESSION_DEBIT") ?? 0);
 
-    const played = attendanceRows.filter((r) => r.rsvp === "YES");
+    const played = attendanceRows.filter((r) => r.rsvp === "YES" && r.startTime < new Date());
     const attendedLocked = played.filter((r) => r.status === "LOCKED");
 
     return {

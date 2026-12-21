@@ -16,7 +16,7 @@ export function CopyIcon({ copied, className }: { copied: boolean; className?: s
         <>
           <span
             aria-hidden
-            className="copy-ring size-full rounded-full border border-brand-foreground [grid-area:1/1]"
+            className="copy-ring size-full rounded-full border border-brand-strong [grid-area:1/1]"
           />
           <svg
             aria-hidden
@@ -26,7 +26,7 @@ export function CopyIcon({ copied, className }: { copied: boolean; className?: s
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={cn("tick-draw h-4 w-4 text-brand-foreground [grid-area:1/1]", className)}
+            className={cn("tick-draw h-4 w-4 text-brand-strong [grid-area:1/1]", className)}
           >
             <path d="M20 6 9 17l-5-5" pathLength={1} />
           </svg>

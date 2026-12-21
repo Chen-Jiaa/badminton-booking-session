@@ -63,7 +63,7 @@ export const fetchSessionsFn = createServerFn({ method: "GET" })
         })
       : Promise.resolve([]);
 
-    const [upcoming, pastAll, liveAll] = await Promise.all([
+    const [upcoming, pastAll, liveAll, joined] = await Promise.all([
       db.query.sessions.findMany({
         where: gte(sessions.startTime, now),
         orderBy: [sessions.startTime],
@@ -82,6 +82,13 @@ export const fetchSessionsFn = createServerFn({ method: "GET" })
         },
       }),
       liveQuery,
+      // Asked separately: the lists above leave out older and not yet finalized games
+      session?.user.id
+        ? db.query.attendances.findFirst({
+            where: and(eq(attendances.userId, session.user.id), eq(attendances.status, "YES")),
+            columns: { id: true },
+          })
+        : undefined,
     ]);
 
     const userId = session?.user.id;
@@ -91,7 +98,7 @@ export const fetchSessionsFn = createServerFn({ method: "GET" })
     const liveIds = new Set(live.map((s) => s.id));
     const past = pastAll.filter((s) => !liveIds.has(s.id));
 
-    return { upcoming, past, live };
+    return { upcoming, past, live, hasJoined: !!joined };
   });
 
 export const sessionsQueryOptions = () =>
@@ -323,7 +330,13 @@ export const rsvpFn = createServerFn({ method: "POST" })
           });
           await tx
             .update(attendances)
-            .set({ status: "NO", updatedAt: now })
+            // A late-cancel request can still be open if the game was postponed since
+            .set({
+              status: "NO",
+              lateCancelStatus: null,
+              lateCancelRequestedAt: null,
+              updatedAt: now,
+            })
             .where(eq(attendances.id, existing.id));
           after.promoted = await promoteFromWaitlist(tx, { session: gameSession, actorId: userId });
           return done(refunded ?? balance, "LEFT");

@@ -56,7 +56,7 @@ const TabsList = React.forwardRef<
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 rounded-full bg-background shadow-sm",
+          "pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 rounded-full bg-card shadow-sm",
           animate &&
             "transition-[transform,width,height,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
         )}

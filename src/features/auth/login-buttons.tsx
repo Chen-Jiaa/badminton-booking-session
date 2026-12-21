@@ -31,7 +31,8 @@ export function LoginButtons() {
         onClick={handleGoogle}
         disabled={loading}
         variant="outline"
-        className="w-full flex items-center gap-3"
+        size="cta"
+        className="relative h-13 text-[15px]"
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5">
           <path
@@ -51,10 +52,12 @@ export function LoginButtons() {
             fill="#EA4335"
           />
         </svg>
-        <span className="flex-1 text-center">
-          {loading ? "Signing in..." : "Continue with Google"}
-        </span>
-        {lastUsed && !loading && <span className="text-xs text-muted-foreground">Last used</span>}
+        <span>{loading ? "Signing in..." : "Continue with Google"}</span>
+        {lastUsed && !loading && (
+          <span className="absolute right-4 text-xs font-medium text-muted-foreground">
+            Last used
+          </span>
+        )}
       </Button>
 
       {error && <p className="text-sm text-destructive text-center">{error}</p>}

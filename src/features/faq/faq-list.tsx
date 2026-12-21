@@ -12,26 +12,26 @@ export function FaqList({ open }: { open?: string }) {
   }, [open]);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       {FAQ_SECTIONS.map((section) => (
         <section key={section.title} className="space-y-2">
           <h2 className="text-sm font-semibold text-foreground">{section.title}</h2>
-          <div className="divide-y border-y">
+          <div className="divide-y overflow-hidden rounded-2xl border bg-card">
             {section.items.map((item) => (
               <details
                 key={`${item.id}-${open === item.id}`}
                 ref={open === item.id ? target : undefined}
                 open={open === item.id}
-                className="group"
+                className="group open:bg-brand-soft"
               >
-                <summary className="flex cursor-pointer list-none items-center gap-3 py-3.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 group-open:text-brand-strong text-sm font-medium [&::-webkit-details-marker]:hidden">
                   <span className="flex-1">{item.question}</span>
                   <ChevronDown
-                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 group-open:text-brand-strong motion-reduce:transition-none"
                     aria-hidden
                   />
                 </summary>
-                <div className="space-y-2 pb-4 text-sm text-foreground">
+                <div className="space-y-2 px-4 pb-4 text-sm text-foreground">
                   {item.answer.map((paragraph) => (
                     <p key={paragraph}>{paragraph}</p>
                   ))}

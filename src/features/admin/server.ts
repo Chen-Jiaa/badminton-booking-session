@@ -11,7 +11,17 @@ import {
   expenses,
   matches,
 } from "@/db/schema";
-import { eq, ne, isNotNull, desc, and, inArray, notInArray, TransactionRollbackError } from "drizzle-orm";
+import {
+  eq,
+  ne,
+  isNotNull,
+  desc,
+  and,
+  inArray,
+  notInArray,
+  sum,
+  TransactionRollbackError,
+} from "drizzle-orm";
 import { sessionMiddleware } from "@/middleware/auth";
 import {
   createSessionSchema,
@@ -135,11 +145,40 @@ export const fetchAdminSessionsFn = createServerFn({ method: "GET" })
     const admin = await db.query.users.findFirst({ where: eq(users.id, session.user.id) });
     if (!admin || admin.role !== "ADMIN") return [];
 
-    return db.query.sessions.findMany({
-      orderBy: [desc(sessions.startTime)],
-      with: { attendances: true },
-    });
+    const [rows, held] = await Promise.all([
+      db.query.sessions.findMany({
+        orderBy: [desc(sessions.startTime)],
+        with: {
+          createdBy: { columns: { name: true } },
+          attendances: {
+            with: {
+              user: {
+                columns: { id: true, name: true, image: true, balance: true },
+                with: { sponsor: { columns: { balance: true } } },
+              },
+            },
+          },
+        },
+      }),
+      // Deposits still held, net of refunds. Only open sessions hold any.
+      db
+        .select({ sessionId: ledger.sessionId, total: sum(ledger.amount) })
+        .from(ledger)
+        .innerJoin(sessions, eq(ledger.sessionId, sessions.id))
+        .where(
+          and(
+            eq(sessions.status, "OPEN"),
+            inArray(ledger.type, ["SESSION_DEPOSIT", "SESSION_REFUND"]),
+          ),
+        )
+        .groupBy(ledger.sessionId),
+    ]);
+
+    const heldBySession = new Map(held.map((h) => [h.sessionId, -parseFloat(h.total ?? "0")]));
+    return rows.map((s) => ({ ...s, depositsHeld: heldBySession.get(s.id) ?? 0 }));
   });
+
+export type AdminSession = Awaited<ReturnType<typeof fetchAdminSessionsFn>>[number];
 
 export const adminSessionsQueryOptions = () =>
   queryOptions({
@@ -159,7 +198,9 @@ export const fetchAdminSessionDetailFn = createServerFn({ method: "GET" })
     const gameSession = await db.query.sessions.findFirst({
       where: eq(sessions.id, id),
       with: {
-        attendances: { with: { user: true } },
+        attendances: {
+          with: { user: { with: { sponsor: { columns: { balance: true } } } } },
+        },
       },
     });
 
@@ -409,6 +450,7 @@ export const lockSessionFn = createServerFn({ method: "POST" })
       shuttleCount: number;
       shuttleCost: number;
       shuttleSupplierId?: string | null;
+      chargePerPlayer?: number | null;
     }) => data,
   )
   .middleware([sessionMiddleware])
@@ -473,7 +515,12 @@ export const lockSessionFn = createServerFn({ method: "POST" })
 
       const courtCost = gameSession.courts * parseFloat(gameSession.costPerCourt);
       const totalCost = courtCost + validated.shuttleCost;
-      const costPerPlayer = totalCost / confirmedAttendees.length;
+      // The host may round the charge. totalCost stays the real cost, so the gap
+      // between it and costPerPlayer × players is what the club gains or loses.
+      const costPerPlayer =
+        validated.chargePerPlayer != null
+          ? Math.round(validated.chargePerPlayer * 100) / 100
+          : totalCost / confirmedAttendees.length;
 
       // Keyed by who the deposit was for: a guest's deposit sits on their sponsor's
       // wallet (userId) but is tagged with the guest's id
@@ -828,6 +875,24 @@ export const promoteWaitlistFn = createServerFn({ method: "POST" })
       );
     }
     return { type: "SUCCESS", value: undefined };
+  });
+
+// ─── Club links ──────────────────────────────────────────────────────────────
+
+/** Where the Google Sheet log lives, if `GOOGLE_SHEET_URL` is set; the link hides otherwise. */
+export const fetchSheetUrlFn = createServerFn({ method: "GET" })
+  .middleware([sessionMiddleware])
+  .handler(async ({ context: { session } }) => {
+    if (!session?.user.id) return null;
+    const admin = await db.query.users.findFirst({ where: eq(users.id, session.user.id) });
+    return admin?.role === "ADMIN" ? (process.env.GOOGLE_SHEET_URL ?? null) : null;
+  });
+
+export const sheetUrlQueryOptions = () =>
+  queryOptions({
+    queryKey: ["admin", "sheet-url"],
+    queryFn: () => fetchSheetUrlFn(),
+    staleTime: Infinity,
   });
 
 // ─── Top-Ups ──────────────────────────────────────────────────────────────────

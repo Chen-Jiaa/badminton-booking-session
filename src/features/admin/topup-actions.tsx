@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Check, X, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,32 +10,43 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useAdminRefresh } from "@/features/admin/use-admin-refresh";
+import { formatCurrency, formatSigned } from "@/lib/utils";
 import { confirmTopUpFn, rejectTopUpFn } from "@/features/admin/server";
 
-export function TopUpActions({ requestId }: { requestId: string }) {
+export function TopUpActions({
+  requestId,
+  memberName,
+  amount,
+  balance,
+}: {
+  requestId: string;
+  memberName: string;
+  amount: string;
+  /** Their balance before this top-up. */
+  balance: string;
+}) {
   const [loading, setLoading] = useState(false);
   const [showRejectDialog, setShowRejectDialog] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
-  const queryClient = useQueryClient();
+  const refresh = useAdminRefresh();
 
   async function handleConfirm() {
     setLoading(true);
     try {
       const result = await confirmTopUpFn({ data: { requestId } });
       if (result.type !== "SUCCESS") {
-        toast.error("Failed to confirm", {
+        toast.error("Couldn't approve it", {
           description: result.type === "BUSINESS_ERROR" ? result.code : undefined,
         });
         return;
       }
-      toast.success("Top-up confirmed");
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin", "topups"] }),
-        queryClient.invalidateQueries({ queryKey: ["current-user"] }),
-        queryClient.invalidateQueries({ queryKey: ["wallet"] }),
-      ]);
+      toast.success(`${memberName}'s top-up approved`, {
+        description: `${formatSigned(amount)} · balance ${formatCurrency(parseFloat(balance) + parseFloat(amount))}`,
+      });
+      await refresh();
     } catch {
-      toast.error("Failed to confirm");
+      toast.error("Couldn't approve it");
     } finally {
       setLoading(false);
     }
@@ -53,10 +63,7 @@ export function TopUpActions({ requestId }: { requestId: string }) {
       if (result.type !== "SUCCESS") throw new Error();
       toast.success("Top-up rejected");
       setShowRejectDialog(false);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin", "topups"] }),
-        queryClient.invalidateQueries({ queryKey: ["current-user"] }),
-      ]);
+      await refresh();
     } catch {
       toast.error("Failed to reject");
     } finally {
@@ -68,12 +75,7 @@ export function TopUpActions({ requestId }: { requestId: string }) {
     <>
       <div className="flex gap-2">
         <Button onClick={handleConfirm} disabled={loading} className="flex-1">
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Check className="h-4 w-4 mr-1" />
-          )}
-          Confirm
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Approve"}
         </Button>
         <Button
           variant="outline"
@@ -81,7 +83,6 @@ export function TopUpActions({ requestId }: { requestId: string }) {
           disabled={loading}
           className="flex-1"
         >
-          <X className="h-4 w-4 mr-1" />
           Reject
         </Button>
       </div>
